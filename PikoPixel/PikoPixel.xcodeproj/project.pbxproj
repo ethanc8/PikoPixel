@@ -661,6 +661,9 @@
 		03C405671300BF13006930D2 /* PPLayerOpacitySliderCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPLayerOpacitySliderCell.m; sourceTree = "<group>"; };
 		03C406E81303DFEC006930D2 /* PPLayerEnabledButtonCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPLayerEnabledButtonCell.h; sourceTree = "<group>"; };
 		03C406E91303DFEC006930D2 /* PPLayerEnabledButtonCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPLayerEnabledButtonCell.m; sourceTree = "<group>"; };
+		03C51ECB218A086D00F2B145 /* PPXCConfig_10.5sdk.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = PPXCConfig_10.5sdk.xcconfig; sourceTree = "<group>"; };
+		03C51ECC218A086D00F2B145 /* PPXCConfig_10.14sdk.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = PPXCConfig_10.14sdk.xcconfig; sourceTree = "<group>"; };
+		03C52017218E12BD00F2B145 /* PPXCConfigCheck.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPXCConfigCheck.h; sourceTree = "<group>"; };
 		03C56B091E491AB20096E7C9 /* PPLayerBlendingModeButton.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPLayerBlendingModeButton.h; sourceTree = "<group>"; };
 		03C56B0A1E491AB20096E7C9 /* PPLayerBlendingModeButton.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPLayerBlendingModeButton.m; sourceTree = "<group>"; };
 		03C591AB15606CF600B8AD34 /* PPImageSizePresets.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPImageSizePresets.h; sourceTree = "<group>"; };
@@ -1464,6 +1467,16 @@
 			name = "Layers Panel";
 			sourceTree = "<group>";
 		};
+		03C51EBF218A07E100F2B145 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				03C51ECB218A086D00F2B145 /* PPXCConfig_10.5sdk.xcconfig */,
+				03C51ECC218A086D00F2B145 /* PPXCConfig_10.14sdk.xcconfig */,
+				03C52017218E12BD00F2B145 /* PPXCConfigCheck.h */,
+			);
+			name = Config;
+			sourceTree = "<group>";
+		};
 		03CAD73314D85E6500C37C2E /* Canvas View */ = {
 			isa = PBXGroup;
 			children = (
@@ -1729,6 +1742,7 @@
 			isa = PBXGroup;
 			children = (
 				2A37F4B0FDCFA73011CA2CEA /* main.m */,
+				03C51EBF218A07E100F2B145 /* Config */,
 				03F2A556177F76C100171715 /* Prefix */,
 				03E2E3DE14D169C00040A7A3 /* Defines */,
 				0342F82616720BA500823E4E /* Enum Types */,
@@ -2436,11 +2450,7 @@
 		C05733C908A9546B00998B17 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ARCHS = (
-					ppc,
-					i386,
-					x86_64,
-				);
+				ARCHS = "$(PPXCCONFIG__RELEASE_ARCHS)";
 				GCC_GENERATE_DEBUGGING_SYMBOLS = NO;
 				GCC_MODEL_TUNING = G5;
 				INFOPLIST_FILE = Info.plist;
@@ -2453,26 +2463,24 @@
 		};
 		C05733CC08A9546B00998B17 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 03C51ECB218A086D00F2B145 /* PPXCConfig_10.5sdk.xcconfig */;
 			buildSettings = {
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = PikoPixel_Prefix.pch;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.4;
-				"MACOSX_DEPLOYMENT_TARGET[arch=x86_64]" = 10.5;
 				PREBINDING = NO;
 			};
 			name = Debug;
 		};
 		C05733CD08A9546B00998B17 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 03C51ECB218A086D00F2B145 /* PPXCConfig_10.5sdk.xcconfig */;
 			buildSettings = {
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = PikoPixel_Prefix.pch;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.4;
-				"MACOSX_DEPLOYMENT_TARGET[arch=x86_64]" = 10.5;
 				PREBINDING = NO;
 			};
 			name = Release;

@@ -1,5 +1,5 @@
 PikoPixel Sources for Mac OS X & GNUstep
-Version 1.0 BETA9
+Version 1.0 BETA9e
 (c) 2013-2018 Josh Freeman
 http://twilightedge.com
 
@@ -12,23 +12,26 @@ pixel-art images.
 
 BUILDING ON OS X
 ----------------
-   Building PikoPixel 1.0 BETA9 for Mac OS X requires Xcode 3 or later.
+   Building PikoPixel 1.0 BETA9e for Mac OS X requires Xcode 3 or later.
 
    Open PikoPixel/PikoPixel.xcodeproj in Xcode to build & run the application.
 
    Xcode may warn about updating the project to use Xcode's recommended settings.
-Updating the settings is not necessary - PikoPixel should build successfully with
-the project's original settings.
+PikoPixel should build successfully with its original project settings, so allowing
+Xcode to update the settings is not recommended, as it can cause build issues.
 
-   If you do perform Xcode's recommended settings changes, do not update the
-"Enable Weak References in Manual Retain Release" setting, as enabling that
-setting will cause build issues. (Uncheck that setting's entries in the update
-list - note that it appears twice).
+   If you're using Xcode 10 or later (10.14+ SDK), you'll need to switch the
+configuration settings file (.xcconfig) for the PikoPixel project's Debug & Release
+build configurations from "PPXCConfig_10.5sdk" to "PPXCConfig_10.14sdk"; For
+instructions on switching a build configuration's settings file, see the section,
+"Map a configuration settings file to a build configuration", in Apple's online Xcode
+help:
+https://help.apple.com/xcode/mac/current/#/deve97bde215
 
 
 BUILDING ON GNUSTEP
 -------------------
-   Building PikoPixel 1.0 BETA9 for GNUstep requires a GNUstep development
+   Building PikoPixel 1.0 BETA9e for GNUstep requires a GNUstep development
 environment with either of GNUstep's supported compiler+runtime setups
 (GCC+gobjc or clang+objc2), and the following GNUstep library versions (or
 later):

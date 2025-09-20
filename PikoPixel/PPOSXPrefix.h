@@ -24,7 +24,10 @@
 
 #ifdef __APPLE__
 
+#   import "PPXCConfigCheck.h"
+
 //  Disable clang warnings that are now enabled by default on recent Xcode versions
+
 #   if (defined(__clang__) && _PP_MAC_OS_X_SDK_VERSION_IS_AT_LEAST_10_(11))
 #       pragma clang diagnostic ignored "-Wnonnull"
 #       pragma clang diagnostic ignored "-Wshorten-64-to-32"
