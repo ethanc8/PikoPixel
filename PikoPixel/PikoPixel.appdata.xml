@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2013-2018,2020,2023 Josh Freeman <pikopixel_appdata_AT_twilightedge.com> -->
 <component type="desktop-application">
   <id>PikoPixel</id>
   <metadata_license>FSFAP</metadata_license>
@@ -26,15 +27,20 @@
   </categories>
   <launchable type="desktop-id">PikoPixel.desktop</launchable>
   <releases>
+    <release version="1.0 BETA10a" date="2023-02-19" />
     <release version="1.0 BETA10" date="2020-12-31" />
   </releases>
   <screenshots>
     <screenshot type="default">
-      <image type="source" width="800" height="500">https://screenshots.debian.net/screenshots/000/016/084/large.png</image>
+      <image type="source" width="1280" height="720">https://screenshots.debian.net/shrine/screenshot/23198/simage/large-9e8e5c7476e202d6a071b513c1c6d24c.png</image>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="1280" height="800">https://screenshots.debian.net/shrine/screenshot/16084/simage/large-eec7d6c92dfa74ecac3e53751f340eec.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">http://twilightedge.com/mac/pikopixel/</url>
   <developer_name>Josh Freeman</developer_name>
   <update_contact>pikopixel_appdata_AT_twilightedge.com</update_contact>
+  <content_rating type="oars-1.0" />
 </component>
 

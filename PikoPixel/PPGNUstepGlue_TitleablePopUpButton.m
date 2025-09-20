@@ -1,7 +1,7 @@
 /*
     PPGNUstepGlue_TitleablePopUpButton.m
 
-    Copyright 2014-2018 Josh Freeman
+    Copyright 2014-2018,2023 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for GNUstep.
@@ -40,6 +40,8 @@ static NSArray *gDefaultRunLoopModes = nil, *gModalPanelRunLoopModes = nil;
 
 + (void) ppGSGlue_TitleablePopUpButton_InstallPatches
 {
+    macroSwizzleInstanceMethod(PPTitleablePopUpButton, awakeFromNib, ppGSPatch_AwakeFromNib);
+
     macroSwizzleInstanceMethod(PPTitleablePopUpButton, setTitle:, ppGSPatch_SetTitle:);
 
     macroSwizzleInstanceMethod(PPTitleablePopUpButton, setTitle:withTextAttributes:,
@@ -75,6 +77,17 @@ static NSArray *gDefaultRunLoopModes = nil, *gModalPanelRunLoopModes = nil;
 @end
 
 @implementation PPTitleablePopUpButton (PPGNUstepGlue_TitleablePopUpButton)
+
+- (void) ppGSPatch_AwakeFromNib
+{
+    [self ppGSPatch_AwakeFromNib];
+
+    //  There's an issue with PPTitleablePopUpButtons loaded from nibs on recent versions of
+    // GNUstep: The popup menu stays hidden when the button's clicked.
+    //  This is due to the menu's _popUpButtonCell member not being set (it should point to the
+    // button's cell); The workaround is to set it manually:
+    [[super menu] _setOwnedByPopUp: [self cell]];
+}
 
 - (void) ppGSPatch_SetTitle: (NSString *) aString
 {

@@ -217,6 +217,7 @@ PikoPixel_OBJC_FILES = \
     PPGNUstepGlue_TitleablePopUpButton.m \
     PPGNUstepGlue_ViewDisplayCaching.m \
     PPGNUstepGlue_WindowOrdering.m \
+    PPGNUstepGlue_WindowPlacement.m \
     PPGNUstepGlue_WindowStyleOffsets.m \
     PPGNUstepGlue_Workspace.m \
     PPGNUstepGlueUtilities.m \
