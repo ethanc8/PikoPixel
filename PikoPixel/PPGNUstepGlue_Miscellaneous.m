@@ -33,6 +33,7 @@
 #import "NSFileManager_PPUtilities.h"
 #import "PPPopupPanel.h"
 #import "PPToolsPanelController.h"
+#import "PPDocument.h"
 #import "PPCanvasView.h"
 #import "PPToolButtonMatrix.h"
 #import "NSPasteboard_PPUtilities.h"
@@ -52,6 +53,10 @@
                                 ppGSPatch_VerifySupportFileDirectory);
 
 
+    macroSwizzleInstanceMethod(NSBrowser, setMaxVisibleColumns:,
+                                ppGSPatch_SetMaxVisibleColumns:);
+
+
     macroSwizzleInstanceMethod(NSImage, copyWithZone:, ppGSPatch_CopyWithZone:);
 
 
@@ -60,6 +65,10 @@
 
     macroSwizzleInstanceMethod(PPToolsPanelController, defaultPinnedWindowFrame,
                                 ppGSPatch_DefaultPinnedWindowFrame);
+
+
+    macroSwizzleInstanceMethod(PPDocument, setupNewPPDocumentWithCanvasSize:,
+                                ppGSPatch_SetupNewPPDocumentWithCanvasSize:);
 
 
     macroSwizzleInstanceMethod(PPCanvasView, drawRect:, ppGSPatch_DrawRect:);
@@ -151,6 +160,38 @@ ERROR:
 
 @end
 
+@implementation NSBrowser (PPGNUstepGlue_Miscellaneous)
+
+// PATCH: -[NSBrowser setMaxVisibleColumns:]
+//  Patch allows browser columns on NSSavePanels & NSOpenPanels to be wider than the default
+// max-width on GNUstep (140).
+
+#define kNSBrowserMaxColumnWidth    190
+
+- (void) ppGSPatch_SetMaxVisibleColumns: (NSInteger) columnCount
+{
+    static Class NSSavePanelClass = nil;
+
+    if (!NSSavePanelClass)
+    {
+        NSSavePanelClass = [[NSSavePanel class] retain];
+    }
+
+    if ([[self window] isKindOfClass: NSSavePanelClass])
+    {
+        columnCount = [self frame].size.width / kNSBrowserMaxColumnWidth;
+
+        if (columnCount < 1)
+        {
+            columnCount = 1;
+        }
+    }
+
+    [self ppGSPatch_SetMaxVisibleColumns: columnCount];
+}
+
+@end
+
 @implementation NSImage (PPGNUstepGlue_Miscellaneous)
 
 // PATCH: -[NSImage copyWithZone:]
@@ -220,6 +261,30 @@ ERROR:
     }
 
     return panelFrame;
+}
+
+@end
+
+@implementation PPDocument (PPGNUstepGlue_Miscellaneous)
+
+// PATCH: -[PPDocument setupNewPPDocumentWithCanvasSize:]
+//  On GNUstep, closing a new, unmodified PPDocument will display a confirmation dialog, due to
+// unsaved changes (whereas OS X can close an unmodified PPDocument immediately).
+//  This is because a document's change count isn't cleared when its undoManager is sent a
+// removeAllActions message (a new PPDocument is changed during setup, so removeAllActions is
+// called at the end of setupNewPPDocumentWithCanvasSize:).
+//  The workaround is to manually clear the new document's change count.
+
+- (bool) ppGSPatch_SetupNewPPDocumentWithCanvasSize: (NSSize) canvasSize
+{
+    bool returnValue = [self ppGSPatch_SetupNewPPDocumentWithCanvasSize: canvasSize];
+
+    if (returnValue)
+    {
+        [self updateChangeCount: NSChangeCleared];
+    }
+
+    return returnValue;
 }
 
 @end

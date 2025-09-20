@@ -29,12 +29,15 @@
 
 // Window manager type masks
 
-#define kPPGSWindowManagerTypeMask_Generic      (1 << 0)
-#define kPPGSWindowManagerTypeMask_Compiz       (1 << 1)
-#define kPPGSWindowManagerTypeMask_KWin         (1 << 2)
-#define kPPGSWindowManagerTypeMask_Openbox      (1 << 3)
-#define kPPGSWindowManagerTypeMask_WindowMaker  (1 << 4)
-#define kPPGSWindowManagerTypeMask_Xfwm         (1 << 5)
+#define kPPGSWindowManagerTypeMask_Budgie       (1 << 0)    // Budgie
+#define kPPGSWindowManagerTypeMask_Compiz       (1 << 1)    // Unity
+#define kPPGSWindowManagerTypeMask_Gala         (1 << 2)    // Pantheon
+#define kPPGSWindowManagerTypeMask_KWin         (1 << 3)    // KDE
+#define kPPGSWindowManagerTypeMask_Muffin       (1 << 4)    // Cinnamon
+#define kPPGSWindowManagerTypeMask_Mutter       (1 << 5)    // GNOME Shell
+#define kPPGSWindowManagerTypeMask_Openbox      (1 << 6)    // LXDE
+#define kPPGSWindowManagerTypeMask_WindowMaker  (1 << 7)    // WindowMaker
+#define kPPGSWindowManagerTypeMask_Xfwm         (1 << 8)    // Xfce
 
 
 bool PPGSGlueUtils_WindowManagerMatchesTypeMask(unsigned typeMatchMask);

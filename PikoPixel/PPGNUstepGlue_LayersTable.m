@@ -47,6 +47,8 @@ static NSTableColumn *gLayersTableColumn_Opacity = nil;
 
 - (void) ppGSGlue_SetupOpacitySliderTableColumnGlobals;
 
+- (void) ppGSGlue_AdjustTableWidthIfNeeded;
+
 @end
 
 
@@ -100,6 +102,8 @@ static NSTableColumn *gLayersTableColumn_Opacity = nil;
     [self ppGSGlue_SetupTableHeaderView];
 
     [self ppGSGlue_SetupOpacitySliderTableColumnGlobals];
+
+    [self ppGSGlue_AdjustTableWidthIfNeeded];
 }
 
 @end
@@ -298,6 +302,21 @@ static NSTableColumn *gLayersTableColumn_Opacity = nil;
 {
     gLayersTableColumn_Opacity =
                 [_layersTable tableColumnWithIdentifier: kLayersTableColumnIdentifier_Opacity];
+}
+
+- (void) ppGSGlue_AdjustTableWidthIfNeeded
+{
+    const float maxAllowedWidthDifference = 0.01;
+    NSView *tableEnclosingScrollView = [_layersTable enclosingScrollView];
+    CGFloat tableWidth = [_layersTable frame].size.width,
+            tableVisibleWidth = [_layersTable convertRect: [tableEnclosingScrollView bounds]
+                                                fromView: tableEnclosingScrollView].size.width;
+    float widthDifference = (float) (tableVisibleWidth - tableWidth);
+
+    if (fabsf(widthDifference) > maxAllowedWidthDifference)
+    {
+        [_layersTable sizeToFit];
+    }
 }
 
 @end

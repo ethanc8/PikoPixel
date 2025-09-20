@@ -205,6 +205,7 @@ PikoPixel_OBJC_FILES = \
     PPGNUstepGlue_PatternedLines.m \
     PPGNUstepGlue_PopupPanelFrames.m \
     PPGNUstepGlue_PopupPanelHidingOnWindowMove.m \
+    PPGNUstepGlue_PreviewImageViewResizing.m \
     PPGNUstepGlue_ResizeControl.m \
     PPGNUstepGlue_SegmentedCellTracking.m \
     PPGNUstepGlue_SliderDragging.m \
@@ -222,6 +223,7 @@ PikoPixel_OBJC_FILES = \
 
 PikoPixel_RESOURCE_FILES = \
     images/GNUstepAppIcon.png \
+    com.twilightedge.PikoPixel.appdata.xml \
      \
     images/arrow_left_button.png \
     images/arrow_outline_left_button.png \

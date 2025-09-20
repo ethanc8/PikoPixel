@@ -35,11 +35,27 @@
             ((system("pgrep -x " #processName " >/dev/null 2>&1") == 0) ? YES : NO)
 
 
+#define macroCheckWindowManager_Budgie          macroSystemHasProcessNamed(budgie-wm)
+
 #define macroCheckWindowManager_Compiz          macroSystemHasProcessNamed(compiz)
+
+#define macroCheckWindowManager_Gala            macroSystemHasProcessNamed(gala)
 
 #define macroCheckWindowManager_KWin            (macroSystemHasProcessNamed(kwin)           \
                                                 || macroSystemHasProcessNamed(kwin_x11)     \
                                                 || macroSystemHasProcessNamed(kwin_wayland))
+
+// Muffin WM (Cinnamon desktop) is a shared library and doesn't have its own process;
+// Check instead for the Cinnamon DE.
+#define macroCheckWindowManager_Muffin          macroSystemHasProcessNamed(cinnamon)
+
+// Mutter WM (GNOME Shell desktop) is a shared library and doesn't have its own process;
+// Check instead for GNOME Shell, however, if the display manager is gdm3, it will be running
+// its own separate gnome-shell process, so if a gdm3 process is also present, there must be at
+// least two gnome-shell processes running, otherwise the DE is probably not GNOME Shell.
+#define macroCheckWindowManager_Mutter          (macroSystemHasProcessNamed(gnome-shell)    \
+                                                && (!macroSystemHasProcessNamed(gdm3)       \
+                                                    || SystemHasMultipleGnomeShellProcesses()))
 
 #define macroCheckWindowManager_Openbox         macroSystemHasProcessNamed(openbox)
 
@@ -52,6 +68,8 @@
 
 
 static void PerformUserDefaultsSelectors(void);
+
+static bool SystemHasMultipleGnomeShellProcesses(void);
 
 static SEL *gUserDefaultsSelectors = NULL;
 static int gNumUserDefaultsSelectors = 0;
@@ -71,18 +89,34 @@ static bool gGSBackendDidLoad = NO,
 
 bool PPGSGlueUtils_WindowManagerMatchesTypeMask(unsigned typeMatchMask)
 {
-    static unsigned windowManagerTypeMask = kPPGSWindowManagerTypeMask_Generic;
+    static unsigned windowManagerTypeMask = 0;
     static bool didCheckWindowManagerType = NO;
 
     if (!didCheckWindowManagerType)
     {
-        if (macroCheckWindowManager_Compiz)
+        if (macroCheckWindowManager_Budgie)
+        {
+            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Budgie;
+        }
+        else if (macroCheckWindowManager_Compiz)
         {
             windowManagerTypeMask = kPPGSWindowManagerTypeMask_Compiz;
+        }
+        else if (macroCheckWindowManager_Gala)
+        {
+            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Gala;
         }
         else if (macroCheckWindowManager_KWin)
         {
             windowManagerTypeMask = kPPGSWindowManagerTypeMask_KWin;
+        }
+        else if (macroCheckWindowManager_Muffin)
+        {
+            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Muffin;
+        }
+        else if (macroCheckWindowManager_Mutter)
+        {
+            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Mutter;
         }
         else if (macroCheckWindowManager_Openbox)
         {
@@ -98,7 +132,7 @@ bool PPGSGlueUtils_WindowManagerMatchesTypeMask(unsigned typeMatchMask)
         }
         else
         {
-            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Generic;
+            windowManagerTypeMask = 0;
         }
 
         didCheckWindowManagerType = YES;
@@ -205,6 +239,33 @@ static void PerformUserDefaultsSelectors(void)
 }
 
 @end
+
+static bool SystemHasMultipleGnomeShellProcesses(void)
+{
+    const char *sysCmd_CountGnomeShellProcesses = "pgrep -x gnome-shell | wc -l",
+                *sysOutputScanFormatStr = "%d";
+    const int numScannedValuesExpected = 1;
+    FILE *sysOutputStream;
+    int numGnomeShellProcesses = 0;
+
+    sysOutputStream = popen(sysCmd_CountGnomeShellProcesses, "r");
+
+    if (sysOutputStream)
+    {
+        if (!feof(sysOutputStream))
+        {
+            if (fscanf(sysOutputStream, sysOutputScanFormatStr, &numGnomeShellProcesses)
+                != numScannedValuesExpected)
+            {
+                numGnomeShellProcesses = 0;
+            }
+        }
+
+        pclose(sysOutputStream);
+    }
+
+    return (numGnomeShellProcesses > 1) ? YES : NO;
+}
 
 #if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
 

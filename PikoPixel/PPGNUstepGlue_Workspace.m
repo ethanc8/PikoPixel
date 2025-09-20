@@ -158,7 +158,7 @@
     }
 
     [self ppGSPatch_RegisterAsServiceProvider];
-    
+
     if (useRunningCopy)
     {
         [notificationCenter removeObserver: self
@@ -183,7 +183,7 @@
         || ![NSApp respondsToSelector: @selector(_openDocument:)])
     {
         return;
-    }       
+    }
 
     filesToOpen = [NSApp performSelector: @selector(_openFiles)];
 

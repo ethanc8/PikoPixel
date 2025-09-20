@@ -58,7 +58,7 @@ typedef enum
     kPatternMenuItemType_Current,
     kPatternMenuItemType_Default,
     kPatternMenuItemType_Preset
-    
+
 } PPPatternMenuItemType;
 
 
@@ -187,7 +187,7 @@ ERROR:
     [self removeAsObserverForNSViewNotificationsFromPreviewClipView];
 
     [_exportAccessoryView release];
-    
+
     [_gridPopUpDefaultMenu release];
     [_backgroundPatternPopUpDefaultMenu release];
 
@@ -438,10 +438,10 @@ ERROR:
 - (void) addAsObserverForNSWindowNotificationsFromPPDocumentWindow
 {
     NSWindow *window = [_ppDocument ppWindow];
-    
+
     if (!window)
         return;
-        
+
     [[NSNotificationCenter defaultCenter]
                                     addObserver: self
                                     selector:
@@ -627,7 +627,7 @@ ERROR:
 
     // Grid popup button's default menu
 
-    currentPatternMenuItem = 
+    currentPatternMenuItem =
                     [[[NSMenuItem alloc]
                             initWithTitle: kPatternPopUpMenuItemTitle_CurrentPattern
                             action: @selector(gridPopUpMenuItemSelected_CurrentPattern:)
@@ -636,11 +636,11 @@ ERROR:
 
     if (!currentPatternMenuItem)
         goto ERROR;
-        
+
     [currentPatternMenuItem setTarget: self];
 
 
-    defaultPatternMenuItem = 
+    defaultPatternMenuItem =
                     [[[NSMenuItem alloc]
                             initWithTitle: kPatternPopUpMenuItemTitle_DefaultPattern
                             action: @selector(gridPopUpMenuItemSelected_DefaultPattern:)
@@ -665,7 +665,7 @@ ERROR:
 
     // Background pattern popup button's default menu
 
-    currentPatternMenuItem = 
+    currentPatternMenuItem =
                     [[[NSMenuItem alloc]
                             initWithTitle: kPatternPopUpMenuItemTitle_CurrentPattern
                             action:
@@ -675,11 +675,11 @@ ERROR:
 
     if (!currentPatternMenuItem)
         goto ERROR;
-        
+
     [currentPatternMenuItem setTarget: self];
 
 
-    defaultPatternMenuItem = 
+    defaultPatternMenuItem =
                     [[[NSMenuItem alloc]
                             initWithTitle: kPatternPopUpMenuItemTitle_DefaultPattern
                             action:
@@ -702,9 +702,9 @@ ERROR:
     [_backgroundPatternPopUpDefaultMenu setAutoenablesItems: NO];
     [_backgroundPatternPopUpDefaultMenu addItem: currentPatternMenuItem];
     [_backgroundPatternPopUpDefaultMenu addItem: defaultPatternMenuItem];
-    
+
     return;
-    
+
 ERROR:
     return;
 }
@@ -775,7 +775,7 @@ ERROR:
             [self setGridPattern: [_ppDocument gridPattern]];
             _selectedGridMenuItemType = kPatternMenuItemType_Current;
         }
-        
+
         if (_selectedGridMenuItemType == kPatternMenuItemType_Default)
         {
             [self setGridPattern: [PPUserDefaults gridPattern]];
@@ -797,9 +797,9 @@ ERROR:
     [_gridTitleablePopUpButton setMenu: popUpButtonMenu];
 
     [_gridTitleablePopUpButton selectItemAtIndex: indexOfItemToSelect];
-    
+
     return;
-    
+
 ERROR:
     return;
 }
@@ -871,7 +871,7 @@ ERROR:
             [self setBackgroundPattern: [_ppDocument backgroundPattern]];
             _selectedBackgroundPatternMenuItemType = kPatternMenuItemType_Current;
         }
-        
+
         if (_selectedBackgroundPatternMenuItemType == kPatternMenuItemType_Default)
         {
             [self setBackgroundPattern: [PPUserDefaults backgroundPattern]];
@@ -893,9 +893,9 @@ ERROR:
     [_backgroundPatternTitleablePopUpButton setMenu: popUpButtonMenu];
 
     [_backgroundPatternTitleablePopUpButton selectItemAtIndex: indexOfItemToSelect];
-    
+
     return;
-    
+
 ERROR:
     return;
 }
@@ -945,7 +945,7 @@ ERROR:
 {
     bool documentHasBackgroundImage = ([_ppDocument backgroundImage]) ? YES : NO;
     NSColor *textFieldColor = (documentHasBackgroundImage) ?
-                                [NSColor controlTextColor] : [NSColor disabledControlTextColor];  
+                                [NSColor controlTextColor] : [NSColor disabledControlTextColor];
 
     [_backgroundImageCheckbox setEnabled: documentHasBackgroundImage];
 
@@ -954,7 +954,7 @@ ERROR:
         [_backgroundImageCheckbox setIntValue: 0];
     }
 
-    [_backgroundImageTextField setTextColor: textFieldColor];    
+    [_backgroundImageTextField setTextColor: textFieldColor];
 }
 
 - (void) updatePreviewImage

@@ -156,7 +156,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
     macroSwizzleInstanceMethod(NSMenuItemCell, drawTitleWithFrame:inView:,
                                 ppGSPatch_DrawTitleWithFrame:inView:);
-    
+
     macroSwizzleInstanceMethod(NSMenuItemCell, drawKeyEquivalentWithFrame:inView:,
                                 ppGSPatch_DrawKeyEquivalentWithFrame:inView:);
 
@@ -214,7 +214,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 }
 
 // PATCH: -[GSTheme drawTableHeaderCell:withFrame:inView:state:]
-// 
+//
 
 #define kTableHeaderSeparatorVerticalMargin 2
 #define kTableHeaderUnderlineOffset         1
@@ -257,7 +257,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
             separatorPoint2 = PPGeometry_PixelCenteredPoint(
                                 NSMakePoint(NSMaxX(cellFrame) - 1,
-                                            NSMaxY(cellFrame) - 1 
+                                            NSMaxY(cellFrame) - 1
                                                 - kTableHeaderSeparatorVerticalMargin
                                                 - kTableHeaderUnderlineOffset));
         }
@@ -284,7 +284,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
             separatorPoint2 = PPGeometry_PixelCenteredPoint(
                                 NSMakePoint(NSMaxX(cellFrame) - 1,
-                                            NSMaxY(cellFrame) - 1 
+                                            NSMaxY(cellFrame) - 1
                                                 - kTableHeaderSeparatorVerticalMargin));
         }
 
@@ -346,7 +346,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
             // tweak frame: RegularSquare -> NeXT
             frame = NSInsetRect(frame, 2, 4);
             frame.size.height += 2;
-        
+
             if (![view isFlipped])
             {
                 frame.origin.y -= 2;
@@ -416,7 +416,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
         return;
     }
 
-    rect = PPGeometry_PixelCenteredRect(rect);    
+    rect = PPGeometry_PixelCenteredRect(rect);
 
     leftX = NSMinX(rect);
     rightX = NSMaxX(rect);
@@ -452,7 +452,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
     [[NSColor controlShadowColor] set];
     [NSBezierPath strokeLineFromPoint: bottomLeftPoint toPoint: topLeftPoint];
-    [NSBezierPath strokeLineFromPoint: topLeftPoint toPoint: topRightPoint];    
+    [NSBezierPath strokeLineFromPoint: topLeftPoint toPoint: topRightPoint];
 
     // inside edge highlight & shadow
 
@@ -462,7 +462,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
     topRightPoint = NSMakePoint(rightX - 1, topY - verticalPixelOffset);
 
     [NSBezierPath strokeLineFromPoint: bottomLeftPoint toPoint: bottomRightPoint];
-    [NSBezierPath strokeLineFromPoint: bottomRightPoint toPoint: topRightPoint];    
+    [NSBezierPath strokeLineFromPoint: bottomRightPoint toPoint: topRightPoint];
 
     [[NSColor controlDarkShadowColor] set];
     [NSBezierPath strokeLineFromPoint: bottomLeftPoint toPoint: topLeftPoint];
@@ -640,7 +640,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
     if ((self == gAppMenuTitleItem) && (gAppMenuTitleVerticalOffset != 0))
     {
-        cellFrame.origin.y += 
+        cellFrame.origin.y +=
             (controlViewIsFlipped) ? -gAppMenuTitleVerticalOffset : gAppMenuTitleVerticalOffset;
     }
 
@@ -771,6 +771,11 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
             contentViewFrame.size.height = maxY - contentViewFrame.origin.y;
         }
+
+        if (contentViewFrame.size.height < 0)
+        {
+            contentViewFrame.size.height = 0;
+        }
     }
 
     if ([self hasVerticalScroller])
@@ -781,6 +786,11 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
         contentViewFrame.size.width =
             NSMinX(scrollerViewFrame) - NSMinX(contentViewFrame) + 1
                 - kMarginBetweenContentViewAndScroller;
+
+        if (contentViewFrame.size.width < 0)
+        {
+            contentViewFrame.size.width = 0;
+        }
     }
 
     [contentView setFrame: contentViewFrame];
