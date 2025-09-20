@@ -2,7 +2,7 @@
 {
     ApplicationDescription = "Pixel-art image editor";
     ApplicationName = PikoPixel;
-    ApplicationRelease = "1.0 BETA9c";
+    ApplicationRelease = "1.0 BETA9d";
     Authors = ( "Developed by Josh Freeman ",
                 "Twilight Edge Software ",
                 "http://twilightedge.com ",
@@ -14,11 +14,11 @@
                 "Thanks: ",
                 "GNUstep framework developers ",
                 "Gürkan Myczko, Yavor Doganov (Debian package) ",
-                "David Chisnall (FreeBSD port) ",
+                "David Chisnall, Edwin Ancaer, Steve Wills (FreeBSD port) ",
                 "Bernard Cafarelli (Gentoo package) ");
     Copyright = "Copyright (C) 2013-2018 Josh Freeman";
     CopyrightDescription = "Released under the GNU Affero General Public License v3";
-    FullVersionID = "1.0 BETA9c";
+    FullVersionID = "1.0 BETA9d";
     NSExecutable = "PikoPixel";
     NSMainNibFile = "MainMenu.nib";
     NSPrincipalClass = PPApplication;

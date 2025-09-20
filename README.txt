@@ -16,8 +16,14 @@ BUILDING ON OS X
 
    Open PikoPixel/PikoPixel.xcodeproj in Xcode to build & run the application.
 
-   Recent versions of Xcode will warn that the project settings need to be
-updated to a newer format - updating the settings is recommended.
+   Xcode may warn about updating the project to use Xcode's recommended settings.
+Updating the settings is not necessary - PikoPixel should build successfully with
+the project's original settings.
+
+   If you do perform Xcode's recommended settings changes, do not update the
+"Enable Weak References in Manual Retain Release" setting, as enabling that
+setting will cause build issues. (Uncheck that setting's entries in the update
+list - note that it appears twice).
 
 
 BUILDING ON GNUSTEP

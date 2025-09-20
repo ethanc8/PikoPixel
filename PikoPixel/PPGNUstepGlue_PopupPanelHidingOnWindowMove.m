@@ -126,8 +126,8 @@ static int gNumBlocksOnPopupPanelHiding = 0;
 @implementation NSColorPanel (PPGNUstepGlue_PopupPanelHidingOnWindowMove)
 
 + (BOOL) ppGSPatch_DragColor: (NSColor *) aColor
-	        withEvent: (NSEvent *) anEvent
-	        fromView: (NSView *) sourceView
+            withEvent: (NSEvent *) anEvent
+            fromView: (NSView *) sourceView
 {
     BOOL returnVal;
 

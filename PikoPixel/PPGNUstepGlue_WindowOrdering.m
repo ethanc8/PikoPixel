@@ -22,8 +22,23 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Workaround for document windows appearing in front of (instead of behind) submenus & floating
-// windows (happens under Compiz, KWin, & Xfwm window managers)
+//  Workaround for window-ordering issue in GNUstep when running on Compiz, KWin, or Xfwm window
+// managers: Document windows can appear in front of higher-level windows, such as submenus
+// & floating windows.
+//
+//  Refactored in version 1.0 BETA9d, since the previous version of this workaround caused
+// PikoPixel's panels to occasionally show up in the window list of Xfce's menu bar (which
+// should only list document windows). Compiz & KWin weren't affected by this issue.
+//
+//  As of 1.0 BETA9d, also fixed an app-deactivate issue on Xfwm: Closing the Layers panel or
+// the Tool Modifier Tips panel using the panel's close button sends the main window to the
+// background and deactivates PikoPixel (oddly, this issue doesn't happen with the other panels).
+//  The app-deactivate issue seems to be caused by the window-ordering workaround itself,
+// because the issue disappears if PikoPixel runs with the workaround disabled (the issue also
+// appeared with the previous version of the workaround). Compiz & KWin don't seem to be
+// affected by this issue, so the app-deactivate workaround is only installed when running on
+// Xfwm. (Workaround is to set a cutoff date of 0.3 seconds after the user closes a panel, and
+// if the app is deactivated before the cutoff date, it's automatically reactivated).
 
 #ifdef GNUSTEP
 
@@ -32,12 +47,11 @@
 #import "PPAppBootUtilities.h"
 #import "PPGNUstepGlueUtilities.h"
 #import "PPApplication.h"
+#import "PPDocumentWindowController.h"
+#import "PPPanelController.h"
 #import "PPPanelsController.h"
 #import "PPPopupPanelsController.h"
 #import "PPScreencastController.h"
-#import "PPPanelController.h"
-#import "PPDocument.h"
-#import "PPDocumentWindowController.h"
 #import "PPScreencastPopupPanelController.h"
 
 
@@ -47,36 +61,45 @@
                 | kPPGSWindowManagerTypeMask_KWin           \
                 | kPPGSWindowManagerTypeMask_Xfwm)
 
+// Install WindowOrdering app-deactivate workaround only if the window manager is Xfwm
+#define kTargetWindowManagerTypesMask_WindowOrdering_AppDeactivateWorkaround    \
+                (kPPGSWindowManagerTypeMask_Xfwm)
+
+#define kTimeIntervalToDisallowAppDeactivateAfterPanelClose (0.3)
+
+
+static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
+
 
 @interface NSMenu (PPGNUstepGlue_WindowOrderingUtilities)
-
 - (void) ppGSGlue_SetAllMenuWindowsToMainMenuLevel;
-
 @end
 
 @interface NSWindow (PPGNUstepGlue_WindowOrderingUtilities)
-
 - (void) ppGSGlue_SetupToRemainInFrontOfWindow: (NSWindow *) window;
-
-- (bool) ppGSGlue_IsSetToRemainInFrontOfWindow: (NSWindow *) window;
-
 @end
 
 @interface PPPanelController (PPGNUstepGlue_WindowOrderingUtilities)
-
 - (void) ppGSGlue_SetupPanelToRemainInFrontOfWindow: (NSWindow *) window;
+@end
 
+@interface PPPanelsController (PPGNUstepGlue_WindowOrderingUtilities)
+- (void) ppGSGlue_SetupPanelsToRemainInFrontOfWindow: (NSWindow *) window;
+@end
+
+@interface PPPopupPanelsController (PPGNUstepGlue_WindowOrderingUtilities)
+- (void) ppGSGlue_SetupPopupPanelsToRemainInFrontOfWindow: (NSWindow *) window;
+@end
+
+@interface PPDocumentWindowController (PPGNUstepGlue_WindowOrderingUtilities)
+- (void) ppGSGlue_SetupAllPanelsToRemainInFrontOfWindow: (NSWindow *) window;
 @end
 
 #if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
 
 @interface PPScreencastController (PPGNUstepGlue_WindowOrderingUtilities)
-
-- (void) ppGSGlue_AddAsObserverForNSWindowNotifications;
-- (void) ppGSGlue_RemoveAsObserverForNSWindowNotifications;
-- (void) ppGSGlue_HandleNSWindowNotification_DidBecomeMain: (NSNotification *) notification;
-- (void) ppGSGlue_HandleNSWindowNotification_DidResignMain: (NSNotification *) notification;
-
+- (void) ppGSGlue_WindowOrdering_HandleScreencastEnableOrDisable;
+- (void) ppGSGlue_SetupScreencastPopupToRemainInFrontOfWindow: (NSWindow *) window;
 @end
 
 #endif  // PP_OPTIONAL__BUILD_WITH_SCREENCASTING
@@ -89,13 +112,16 @@
     macroSwizzleInstanceMethod(PPApplication, runModalForWindow:,
                                 ppGSPatch_WindowOrdering_RunModalForWindow:);
 
+    macroSwizzleInstanceMethod(PPDocumentWindowController, windowDidBecomeMain:,
+                                ppGSPatch_WindowDidBecomeMain:);
+}
 
-    macroSwizzleInstanceMethod(PPPanelsController, setPPDocument:,
-                                ppGSPatch_PanelsController_SetPPDocument:);
++ (void) ppGSGlue_WindowOrdering_AppDeactivateWorkaround_InstallPatches
+{
+    macroSwizzleInstanceMethod(PPPanelController, windowShouldClose:,
+                                ppGSPatch_WindowShouldClose:);
 
-
-    macroSwizzleInstanceMethod(PPPopupPanelsController, setPPDocument:,
-                                ppGSPatch_PopupPanelsController_SetPPDocument:);
+    macroSwizzleInstanceMethod(PPApplication, deactivate, ppGSPatch_Deactivate);
 }
 
 + (void) ppGSGlue_WindowOrdering_Install
@@ -107,6 +133,12 @@
     }
 
     [self ppGSGlue_WindowOrdering_InstallPatches];
+
+    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(
+                        kTargetWindowManagerTypesMask_WindowOrdering_AppDeactivateWorkaround))
+    {
+        [self ppGSGlue_WindowOrdering_AppDeactivateWorkaround_InstallPatches];
+    }
 
     [[NSApp mainMenu] ppGSGlue_SetAllMenuWindowsToMainMenuLevel];
 
@@ -150,119 +182,51 @@
 
 @end
 
-@implementation PPPanelsController (PPGNUstepGlue_WindowOrdering)
+@implementation PPDocumentWindowController (PPGNUstepGlue_WindowOrdering)
 
-- (void) ppGSPatch_PanelsController_SetPPDocument: (PPDocument *) ppDocument
+- (void) ppGSPatch_WindowDidBecomeMain: (NSNotification *) notification
 {
-    NSWindow *documentWindow;
+    [self ppGSPatch_WindowDidBecomeMain: notification];
 
-    [self ppGSPatch_PanelsController_SetPPDocument: ppDocument];
-
-    documentWindow = (ppDocument) ? [[ppDocument ppDocumentWindowController] window] : nil;
-
-    [_panelControllers makeObjectsPerformSelector:
-                                        @selector(ppGSGlue_SetupPanelToRemainInFrontOfWindow:)
-                        withObject: documentWindow];
-
-    // also setup the system's color panel to remain in front of the document window
-
-    [[NSColorPanel sharedColorPanel] ppGSGlue_SetupToRemainInFrontOfWindow: documentWindow];
+    [self ppGSGlue_SetupAllPanelsToRemainInFrontOfWindow: [notification object]];
 }
 
 @end
 
-@implementation PPPopupPanelsController (PPGNUstepGlue_WindowOrdering)
+@implementation PPPanelController (PPGNUstepGlue_WindowOrdering_AppDeactivateWorkaround)
 
-// need additional patch for -[PPPopupPanelsController setPPDocument:] because its
-// implementation doesn't call through to PPPanelsController's (superclass) implementation
-
-- (void) ppGSPatch_PopupPanelsController_SetPPDocument: (PPDocument *) ppDocument
+- (BOOL) ppGSPatch_WindowShouldClose: (id) sender
 {
-    NSWindow *documentWindow;
+    [gCutoffDateForDisallowingAppDeactivate release];
+    gCutoffDateForDisallowingAppDeactivate =
+        [[NSDate dateWithTimeIntervalSinceNow:
+                                        kTimeIntervalToDisallowAppDeactivateAfterPanelClose]
+            retain];
 
-    [self ppGSPatch_PopupPanelsController_SetPPDocument: ppDocument];
-
-    documentWindow = (ppDocument) ? [[ppDocument ppDocumentWindowController] window] : nil;
-
-    [_popupControllers makeObjectsPerformSelector:
-                                        @selector(ppGSGlue_SetupPanelToRemainInFrontOfWindow:)
-                        withObject: documentWindow];
+    return [self ppGSPatch_WindowShouldClose: sender];
 }
 
 @end
 
-#if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
+@implementation PPApplication (PPGNUstepGlue_WindowOrdering_AppDeactivateWorkaround)
 
-@implementation PPScreencastController (PPGNUstepGlue_WindowOrdering)
-
-- (void) ppGSGlue_WindowOrdering_HandleScreencastEnableOrDisable
+- (void) ppGSPatch_Deactivate
 {
-    if (_screencastingIsEnabled)
+    [self ppGSPatch_Deactivate];
+
+    if (gCutoffDateForDisallowingAppDeactivate)
     {
-        [self ppGSGlue_AddAsObserverForNSWindowNotifications];
+        if ([gCutoffDateForDisallowingAppDeactivate timeIntervalSinceNow] > 0)
+        {
+            [self performSelector: @selector(unhide:) withObject: self afterDelay: 0.0];
+        }
 
-        [_screencastPopupController ppGSGlue_SetupPanelToRemainInFrontOfWindow:
-                                                                            [NSApp mainWindow]];
-    }
-    else
-    {
-        [self ppGSGlue_RemoveAsObserverForNSWindowNotifications];
-
-        [_screencastPopupController ppGSGlue_SetupPanelToRemainInFrontOfWindow: nil];
-    }
-}
-
-- (void) ppGSGlue_AddAsObserverForNSWindowNotifications
-{
-    NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
-
-    [self ppGSGlue_RemoveAsObserverForNSWindowNotifications];
-
-    [notificationCenter addObserver: self
-                        selector: @selector(ppGSGlue_HandleNSWindowNotification_DidBecomeMain:)
-                        name: NSWindowDidBecomeMainNotification
-                        object: nil];
-
-    [notificationCenter addObserver: self
-                        selector: @selector(ppGSGlue_HandleNSWindowNotification_DidResignMain:)
-                        name: NSWindowDidResignMainNotification
-                        object: nil];
-}
-
-- (void) ppGSGlue_RemoveAsObserverForNSWindowNotifications
-{
-    NSNotificationCenter *notificationCenter = [NSNotificationCenter defaultCenter];
-
-    [notificationCenter removeObserver: self
-                        name: NSWindowDidBecomeMainNotification
-                        object: nil];
-
-    [notificationCenter removeObserver: self
-                        name: NSWindowDidResignMainNotification
-                        object: nil];
-}
-
-- (void) ppGSGlue_HandleNSWindowNotification_DidBecomeMain: (NSNotification *) notification
-{
-    NSWindow *mainWindow = [notification object];
-
-    [_screencastPopupController ppGSGlue_SetupPanelToRemainInFrontOfWindow: mainWindow];
-}
-
-- (void) ppGSGlue_HandleNSWindowNotification_DidResignMain: (NSNotification *) notification
-{
-    NSWindow *resignedWindow = [notification object];
-
-    if ([[_screencastPopupController window]
-                                        ppGSGlue_IsSetToRemainInFrontOfWindow: resignedWindow])
-    {
-        [_screencastPopupController ppGSGlue_SetupPanelToRemainInFrontOfWindow: nil];
+        [gCutoffDateForDisallowingAppDeactivate release];
+        gCutoffDateForDisallowingAppDeactivate = nil;
     }
 }
 
 @end
-
-#endif  // PP_OPTIONAL__BUILD_WITH_SCREENCASTING
 
 @implementation NSMenu (PPGNUstepGlue_WindowOrderingUtilities)
 
@@ -294,7 +258,7 @@
 
 @implementation NSWindow (PPGNUstepGlue_WindowOrderingUtilities)
 
-- (void) ppGSGlue_SetupToRemainInFrontOfWindow: (NSWindow *) window
+- (void) ppGSGlue_SetupToRemainInFrontOfWindow:  (NSWindow *) window
 {
     NSWindow *currentParentWindow = [self parentWindow];
 
@@ -319,11 +283,6 @@
     }
 }
 
-- (bool) ppGSGlue_IsSetToRemainInFrontOfWindow: (NSWindow *) window
-{
-    return (window && ([self parentWindow] == window)) ? YES : NO;
-}
-
 @end
 
 @implementation PPPanelController (PPGNUstepGlue_WindowOrderingUtilities)
@@ -331,6 +290,81 @@
 - (void) ppGSGlue_SetupPanelToRemainInFrontOfWindow: (NSWindow *) window
 {
     [[self window] ppGSGlue_SetupToRemainInFrontOfWindow: window];
+}
+
+@end
+
+@implementation PPPanelsController (PPGNUstepGlue_WindowOrderingUtilities)
+
+- (void) ppGSGlue_SetupPanelsToRemainInFrontOfWindow: (NSWindow *) window
+{
+    [_panelControllers makeObjectsPerformSelector:
+                                        @selector(ppGSGlue_SetupPanelToRemainInFrontOfWindow:)
+                        withObject: window];
+}
+
+@end
+
+@implementation PPPopupPanelsController (PPGNUstepGlue_WindowOrderingUtilities)
+
+- (void) ppGSGlue_SetupPopupPanelsToRemainInFrontOfWindow: (NSWindow *) window
+{
+    [_popupControllers makeObjectsPerformSelector:
+                                        @selector(ppGSGlue_SetupPanelToRemainInFrontOfWindow:)
+                        withObject: window];
+}
+
+@end
+
+#if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
+
+@implementation PPScreencastController (PPGNUstepGlue_WindowOrderingUtilities)
+
+- (void) ppGSGlue_WindowOrdering_HandleScreencastEnableOrDisable
+{
+    NSWindow *window = (_screencastingIsEnabled) ? [NSApp mainWindow] : nil;
+
+    [_screencastPopupController ppGSGlue_SetupPanelToRemainInFrontOfWindow: window];
+}
+
+- (void) ppGSGlue_SetupScreencastPopupToRemainInFrontOfWindow: (NSWindow *) window
+{
+    if (!_screencastingIsEnabled)
+        return;
+
+    [_screencastPopupController ppGSGlue_SetupPanelToRemainInFrontOfWindow: window];
+}
+
+@end
+
+#endif  // PP_OPTIONAL__BUILD_WITH_SCREENCASTING
+
+@implementation PPDocumentWindowController (PPGNUstepGlue_WindowOrderingUtilities)
+
+- (void) ppGSGlue_SetupAllPanelsToRemainInFrontOfWindow: (NSWindow *) window
+{
+    static NSWindow *previousWindow = nil;
+
+    if (!window || (window == previousWindow))
+    {
+        return;
+    }
+
+    [_panelsController ppGSGlue_SetupPanelsToRemainInFrontOfWindow: window];
+
+    [_popupPanelsController ppGSGlue_SetupPopupPanelsToRemainInFrontOfWindow: window];
+
+    [[NSColorPanel sharedColorPanel] ppGSGlue_SetupToRemainInFrontOfWindow: window];
+
+#if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
+
+    [[PPScreencastController sharedController]
+                                ppGSGlue_SetupScreencastPopupToRemainInFrontOfWindow: window];
+
+#endif  // PP_OPTIONAL__BUILD_WITH_SCREENCASTING
+
+    [previousWindow release];
+    previousWindow = [window retain];
 }
 
 @end

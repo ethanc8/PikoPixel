@@ -196,6 +196,7 @@ PikoPixel_OBJC_FILES = \
     PPGNUstepGlue_MenuKeyEquivalents.m \
     PPGNUstepGlue_MenuUpdates.m \
     PPGNUstepGlue_MenuView.m \
+    PPGNUstepGlue_MenuWindowHiding.m \
     PPGNUstepGlue_Miscellaneous.m \
     PPGNUstepGlue_ModalSessions.m \
     PPGNUstepGlue_ModalSheets.m \

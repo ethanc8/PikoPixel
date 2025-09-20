@@ -158,19 +158,28 @@ static bool gIsTrackingMouseInSlider = NO;
 @implementation PPApplication (PPGNUstepGlue_SliderDragging)
 
 - (NSEvent *) ppGSPatch_NextEventMatchingMask: (NSUInteger) mask
-		        untilDate: (NSDate *) expiration
-			    inMode: (NSString *) mode
-		        dequeue: (BOOL) flag
+                untilDate: (NSDate *) expiration
+                inMode: (NSString *) mode
+                dequeue: (BOOL) flag
 {
+    static int recursionLevel = 0;
     NSEvent *event = [self ppGSPatch_NextEventMatchingMask: mask
-		                    untilDate: expiration
-			                inMode: mode
-		                    dequeue: flag];
+                            untilDate: expiration
+                            inMode: mode
+                            dequeue: flag];
 
     if (gIsTrackingMouseInSlider
+        && (recursionLevel == 0)
         && ([event type] == NSLeftMouseDragged))
     {
+        // -[NSEvent ppLatestMouseDraggedEventFromEventQueue] calls back to this method, so
+        // keep track of recursion level to prevent recursing more than once
+
+        recursionLevel++;
+
         event = [event ppLatestMouseDraggedEventFromEventQueue];
+
+        recursionLevel--;
     }
 
     return event;

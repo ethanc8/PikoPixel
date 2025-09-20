@@ -361,9 +361,9 @@ ERROR:
 @implementation NSImage (PPGNUstepGlue_BitmapGraphicsContext)
 
 - (void) ppGSPatch_DrawInRect: (NSRect) destinationRect
-	        fromRect: (NSRect) sourceRect
-	        operation: (NSCompositingOperation) operation
-	        fraction: (CGFloat) fraction
+            fromRect: (NSRect) sourceRect
+            operation: (NSCompositingOperation) operation
+            fraction: (CGFloat) fraction
 {
     [self ppGSPatch_DrawInRect: destinationRect
             fromRect: sourceRect

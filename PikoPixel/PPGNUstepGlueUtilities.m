@@ -52,11 +52,13 @@
 #define macroCheckWindowManager_Muffin          macroSystemHasProcessNamed(cinnamon)
 
 // Mutter WM (GNOME Shell desktop) is a shared library and doesn't have its own process;
-// Check instead for GNOME Shell, however, if the display manager is gdm3, it will be running
-// its own separate gnome-shell process, so if a gdm3 process is also present, there must be at
-// least two gnome-shell processes running, otherwise the DE is probably not GNOME Shell.
-#define macroCheckWindowManager_Mutter          (macroSystemHasProcessNamed(gnome-shell)    \
-                                                && (!macroSystemHasProcessNamed(gdm3)       \
+// Check instead for gnome-shell, however, if the display manager is gdm3, it may be running
+// its own additional gnome-shell process, so if gdm3 is discovered, check that either it
+// doesn't spawn an extra gnome-shell process (depends on gdm3's version), or there's at least
+// two gnome-shell processes running - otherwise the DE is probably not GNOME Shell.
+#define macroCheckWindowManager_Mutter          (macroSystemHasProcessNamed(gnome-shell)     \
+                                                && (!macroSystemHasProcessNamed(gdm3)        \
+                                                    || !GDM3SpawnsAnExtraGnomeShellProcess() \
                                                     || SystemHasMultipleGnomeShellProcesses()))
 
 #define macroCheckWindowManager_Openbox         macroSystemHasProcessNamed(openbox)
@@ -71,6 +73,7 @@
 
 static void PerformUserDefaultsSelectors(void);
 
+static bool GDM3SpawnsAnExtraGnomeShellProcess(void);
 static bool SystemHasMultipleGnomeShellProcesses(void);
 
 static SEL *gUserDefaultsSelectors = NULL;
@@ -120,10 +123,6 @@ bool PPGSGlueUtils_WindowManagerMatchesTypeMask(unsigned typeMatchMask)
         {
             windowManagerTypeMask = kPPGSWindowManagerTypeMask_Muffin;
         }
-        else if (macroCheckWindowManager_Mutter)
-        {
-            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Mutter;
-        }
         else if (macroCheckWindowManager_Openbox)
         {
             windowManagerTypeMask = kPPGSWindowManagerTypeMask_Openbox;
@@ -135,6 +134,10 @@ bool PPGSGlueUtils_WindowManagerMatchesTypeMask(unsigned typeMatchMask)
         else if (macroCheckWindowManager_Xfwm)
         {
             windowManagerTypeMask = kPPGSWindowManagerTypeMask_Xfwm;
+        }
+        else if (macroCheckWindowManager_Mutter) // Most complicated check, so leave until last
+        {
+            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Mutter;
         }
         else
         {
@@ -245,6 +248,39 @@ static void PerformUserDefaultsSelectors(void)
 }
 
 @end
+
+#define kLastGDM3MinorVersionToSpawnAnExtraGnomeShellProcess 28 // GDM3 Version 3.28
+
+static bool GDM3SpawnsAnExtraGnomeShellProcess(void)
+{
+    const char *sysCmd_GDM3Version = "gdm3 --version",
+                *sysOutputScanFormatStr = "GDM %i.%i";
+    const int numScannedValuesExpected = 2;
+    FILE *sysOutputStream;
+    int gdm3MajorVersion, gdm3MinorVersion;
+    bool gdm3SpawnsAnExtraGnomeShellProcess = NO;
+
+    sysOutputStream = popen(sysCmd_GDM3Version, "r");
+
+    if (sysOutputStream)
+    {
+        if (!feof(sysOutputStream)
+            && (fscanf(sysOutputStream, sysOutputScanFormatStr, &gdm3MajorVersion,
+                        &gdm3MinorVersion)
+                == numScannedValuesExpected))
+        {
+            if ((gdm3MajorVersion == 3)
+                && (gdm3MinorVersion <= kLastGDM3MinorVersionToSpawnAnExtraGnomeShellProcess))
+            {
+                gdm3SpawnsAnExtraGnomeShellProcess = YES;
+            }
+        }
+
+        pclose(sysOutputStream);
+    }
+
+    return gdm3SpawnsAnExtraGnomeShellProcess;
+}
 
 static bool SystemHasMultipleGnomeShellProcesses(void)
 {

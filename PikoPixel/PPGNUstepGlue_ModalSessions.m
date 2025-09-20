@@ -116,7 +116,7 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
             modalForWindow: (NSWindow *) docWindow
             modalDelegate: (id) modalDelegate
             didEndSelector: (SEL) didEndSelector
-	        contextInfo: (void *) contextInfo
+            contextInfo: (void *) contextInfo
 {
     bool oldDisallowManualPostingOfSheetNotifications =
                                                 gDisallowManualPostingOfSheetNotifications;
@@ -127,7 +127,7 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
             modalForWindow: docWindow
             modalDelegate: modalDelegate
             didEndSelector: didEndSelector
-	        contextInfo: contextInfo];
+            contextInfo: contextInfo];
 
     gDisallowManualPostingOfSheetNotifications = oldDisallowManualPostingOfSheetNotifications;
 }

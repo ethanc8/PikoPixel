@@ -783,9 +783,23 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
         scrollerView = [self verticalScroller];
         scrollerViewFrame = [scrollerView frame];
 
-        contentViewFrame.size.width =
-            NSMinX(scrollerViewFrame) - NSMinX(contentViewFrame) + 1
-                - kMarginBetweenContentViewAndScroller;
+        if (scrollerViewFrame.origin.x > contentViewFrame.origin.x)
+        {
+            // right-side vertical scroller
+            contentViewFrame.size.width =
+                NSMinX(scrollerViewFrame) - NSMinX(contentViewFrame) + 1
+                    - kMarginBetweenContentViewAndScroller;
+        }
+        else
+        {
+            // left-side vertical scroller
+            contentViewFrame.size.width =
+                NSMaxX(contentViewFrame) - NSMaxX(scrollerViewFrame) + 1
+                    - kMarginBetweenContentViewAndScroller;
+
+            contentViewFrame.origin.x =
+                NSMaxX(scrollerViewFrame) + kMarginBetweenContentViewAndScroller - 1;
+        }
 
         if (contentViewFrame.size.width < 0)
         {

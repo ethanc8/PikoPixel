@@ -143,9 +143,9 @@
 	<key>CFBundleSignature</key>
 	<string>Piko</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0 BETA9c</string>
+	<string>1.0 BETA9d</string>
 	<key>CFBundleVersion</key>
-	<string>0070</string>
+	<string>0071</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

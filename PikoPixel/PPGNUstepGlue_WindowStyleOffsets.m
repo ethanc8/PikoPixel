@@ -54,6 +54,8 @@
 #define kDefaultStyleOffsetValue_Compiz_Top                 28
 #define kDefaultStyleOffsetValue_Compiz_SidesAndBottom      0
 
+#define kMinValidStyleOffsetValue_Compiz_Top                21
+
 
 typedef unsigned long int PPXWindow; // local definition of libX11's Window type
 
@@ -201,7 +203,7 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
         static bool didSaveValidFallbackOffsetsToDefaults = NO;
         bool styleOffsetsAreInvalid;
 
-        styleOffsetsAreInvalid = (*t <= 0) ? YES : NO;
+        styleOffsetsAreInvalid = (*t < kMinValidStyleOffsetValue_Compiz_Top) ? YES : NO;
 
         if (styleOffsetsAreInvalid)
         {
