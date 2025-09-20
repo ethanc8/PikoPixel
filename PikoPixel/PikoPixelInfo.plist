@@ -2,10 +2,10 @@
 {
     ApplicationDescription = "Pixel-art image editor";
     ApplicationName = PikoPixel;
-    ApplicationRelease = "1.0 BETA10a";
+    ApplicationRelease = "1.0 BETA10b";
     Authors = ( "Developed by Josh Freeman ",
                 "Twilight Edge Software ",
-                "http://twilightedge.com ",
+                "https://twilightedge.com ",
                 "pikopixel@twilightedge.com ",
                 " ",
                 "Contributors: ",

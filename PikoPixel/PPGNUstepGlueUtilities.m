@@ -1,7 +1,7 @@
 /*
     PPGNUstepGlueUtilities.m
 
-    Copyright 2014-2018 Josh Freeman
+    Copyright 2014-2018,2023 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for GNUstep.
@@ -27,6 +27,7 @@
 #import "PPGNUstepGlueUtilities.h"
 
 #import "NSObject_PPUtilities.h"
+#import "PPObjCUtilities.h"
 #import "PPApplication.h"
 #import "PPScreencastController.h"
 
@@ -204,6 +205,14 @@ static void PerformUserDefaultsSelectors(void)
                 "increase kMaxNumStoredSelectors to more than (%d) in PPGNUstepGlueUtilities.m",
                 (int) kMaxNumStoredSelectors);
     }
+
+    if (!gUserDefaultsSelectors)
+        return;
+
+    // sort the stored selectors alphabetically by name so they're always called in the same
+    // order instead of depending on the undefined order in which +load methods are called
+    PPObjCUtils_AlphabeticallySortSelectorArray(gUserDefaultsSelectors, 
+                                                gNumUserDefaultsSelectors);
 
     for (selectorIndex = 0; selectorIndex < gNumUserDefaultsSelectors; selectorIndex++)
     {
