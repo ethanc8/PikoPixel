@@ -206,6 +206,7 @@ PikoPixel_OBJC_FILES = \
     PPGNUstepGlue_PopupPanelFrames.m \
     PPGNUstepGlue_PopupPanelHidingOnWindowMove.m \
     PPGNUstepGlue_ResizeControl.m \
+    PPGNUstepGlue_SegmentedCellTracking.m \
     PPGNUstepGlue_SliderDragging.m \
     PPGNUstepGlue_TIFFRepresentations.m \
     PPGNUstepGlue_TitleablePopUpButton.m \
