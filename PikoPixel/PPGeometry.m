@@ -1,7 +1,7 @@
 /*
     PPGeometry.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -317,7 +317,7 @@ NSPoint PPGeometry_OriginPointForCenteringSizeInSize(NSSize centeringSize, NSSiz
 }
 
 NSRect PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(NSSize sourceSize,
-                                                                NSSize destinationSize)
+                                                            NSSize destinationSize)
 {
     float sourceAspectRatio, destinationAspectRatio;
     NSRect scaledBounds;
@@ -366,6 +366,17 @@ NSRect PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(NSSize sourceSize,
     }
 
     return scaledBounds;
+}
+
+float PPGeometry_ScalingFactorOfSourceRectToDestinationRect(NSRect sourceRect,
+                                                            NSRect destinationRect)
+{
+    if (sourceRect.size.width == 0)
+    {
+        return 0;
+    }
+
+    return (destinationRect.size.width / sourceRect.size.width);
 }
 
 NSPoint PPGeometry_OriginPointForConfiningRectInsideRect(NSRect rect, NSRect confinementBounds)

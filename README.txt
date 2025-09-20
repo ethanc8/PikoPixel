@@ -1,6 +1,6 @@
 PikoPixel Sources for Mac OS X & GNUstep
-Version 1.0 BETA9e
-(c) 2013-2018 Josh Freeman
+Version 1.0 BETA10
+(c) 2013-2018,2020 Josh Freeman
 http://twilightedge.com
 
 
@@ -12,7 +12,7 @@ pixel-art images.
 
 BUILDING ON OS X
 ----------------
-   Building PikoPixel 1.0 BETA9e for Mac OS X requires Xcode 3 or later.
+   Building PikoPixel 1.0 BETA10 for Mac OS X requires Xcode 3 or later.
 
    Open PikoPixel/PikoPixel.xcodeproj in Xcode to build & run the application.
 
@@ -31,7 +31,7 @@ https://help.apple.com/xcode/mac/current/#/deve97bde215
 
 BUILDING ON GNUSTEP
 -------------------
-   Building PikoPixel 1.0 BETA9e for GNUstep requires a GNUstep development
+   Building PikoPixel 1.0 BETA10 for GNUstep requires a GNUstep development
 environment with either of GNUstep's supported compiler+runtime setups
 (GCC+gobjc or clang+objc2), and the following GNUstep library versions (or
 later):

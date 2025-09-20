@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.twilightedge.PikoPixel</id>
+  <id>PikoPixel</id>
   <metadata_license>FSFAP</metadata_license>
   <project_license>AGPL-3.0+</project_license>
   <name>PikoPixel</name>
@@ -21,17 +21,16 @@
   </description>
   <categories>
     <category>Graphics</category>
+    <category>2DGraphics</category>
+    <category>RasterGraphics</category>
   </categories>
   <launchable type="desktop-id">PikoPixel.desktop</launchable>
   <releases>
-    <release version="1.0 BETA9e" date="2018-11-10" />
-    <release version="1.0 BETA9d" date="2018-10-01" />
-    <release version="1.0 BETA9c" date="2018-05-03" />
-    <release version="1.0 BETA9b" date="2018-04-14" />
+    <release version="1.0 BETA10" date="2020-12-31" />
   </releases>
   <screenshots>
     <screenshot type="default">
-      <image type="source" width="800" height="500">http://screenshots.debian.net/screenshots/000/016/084/large.png</image>
+      <image type="source" width="800" height="500">https://screenshots.debian.net/screenshots/000/016/084/large.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">http://twilightedge.com/mac/pikopixel/</url>

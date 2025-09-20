@@ -1,7 +1,7 @@
 /*
     PPGNUstepGlue_BitmapGraphicsContext.m
 
-    Copyright 2014-2018 Josh Freeman
+    Copyright 2014-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for GNUstep.
@@ -33,8 +33,11 @@
 #import "PPBackgroundPattern.h"
 #import "PPThumbnailImageView.h"
 #import "PPLayerControlButtonImagesManager.h"
+#import "PPLayersPanelController.h"
+#import "PPLayerControlsPopupPanelController.h"
 #import "PPDocument.h"
 #import "PPCanvasView.h"
+#import "PPFilledRoundedRectView.h"
 #import "PPGeometry.h"
 #import "PPDocumentLayer.h"
 
@@ -53,7 +56,7 @@
 
 
 //  GNUstep (Cairo?) has an antialiasing issue when drawing paths to graphics contexts smaller
-// than 32x32: Drawing a path on a context smaller than 32x32 will result in diferent pixel
+// than 32x32: Drawing a path on a context smaller than 32x32 will result in different pixel
 // values than drawing the same path to a context larger-than or equal-to 32x32, and can cause
 // incorrect on/off pixels when thresholding to a mask bitmap.
 //  Workaround is to construct all graphics contexts to be 32x32 or larger (using contexts that
@@ -70,6 +73,7 @@ typedef struct
 {
     NSRect boundsToClearBeforeDraw;
 
+    bool clearEntireContextBeforeDraw;
     bool copyBitmapToContextBeforeDraw;
     bool flushEntireContextAfterDraw;
 
@@ -162,6 +166,23 @@ static inline void ResetBitmapContextSetupState(void);
                                 ppGSPatch_UpdateDrawLayerCompositeThumbnails);
 
 
+    macroSwizzleInstanceMethod(PPLayersPanelController,
+                                setupLayerThumbnailBackgroundBitmapForCurrentPPDocument,
+                                ppGSPatch_SetupLayerThumbnailBackgroundBitmapForCurrentPPDocument);
+
+    macroSwizzleInstanceMethod(PPLayersPanelController, cachedThumbnailForLayerAtIndex:,
+                                ppGSPatch_CachedThumbnailForLayerAtIndex:);
+
+
+    macroSwizzleInstanceMethod(PPLayerControlsPopupPanelController,
+                                setupPopupMenuThumbnailBackgroundBitmap,
+                                ppGSPatch_SetupPopupMenuThumbnailBackgroundBitmap);
+
+    macroSwizzleInstanceMethod(PPLayerControlsPopupPanelController,
+                                popupMenuThumbnailImageForLayerImage:,
+                                ppGSPatch_PopupMenuThumbnailImageForLayerImage:);
+
+
     macroSwizzleInstanceMethod(PPDocument, mergedLayersBitmapFromIndex:toIndex:,
                                 ppGSPatch_MergedLayersBitmapFromIndex:toIndex:);
 
@@ -184,10 +205,17 @@ static inline void ResetBitmapContextSetupState(void);
                                 ppGSPatch_TileSelectionInBitmap:toBitmap:);
 
 
+    macroSwizzleInstanceMethod(PPCanvasView, updateVisibleBackground,
+                                ppGSPatch_UpdateVisibleBackground);
+
     macroSwizzleInstanceMethod(PPCanvasView, setSelectionToolOverlayToPath:selectionMode:
                                     intersectMask:toolPath:shouldAntialias:,
                                 ppGSPatch_SetSelectionToolOverlayToPath:selectionMode:
                                     intersectMask:toolPath:shouldAntialias:);
+
+
+    macroSwizzleInstanceMethod(PPFilledRoundedRectView, setupFilledRoundedRectImage,
+                                ppGSPatch_SetupFilledRoundedRectImage);
 
 
     macroSwizzleInstanceMethod(NSBezierPath, ppAppendFillPathForMaskBitmap:inBounds:,
@@ -253,18 +281,28 @@ static inline void ResetBitmapContextSetupState(void);
     gContextTargetBitmap = self;
     gCurrentContextHasTargetBitmap = YES;
 
-    if (gBitmapContextSetupState.copyBitmapToContextBeforeDraw)
+    if (gBitmapContextSetupState.clearEntireContextBeforeDraw)
     {
-        [self drawAtPoint: NSZeroPoint];
+        gBitmapContextSetupState.boundsToClearBeforeDraw = gContextBounds;
     }
 
     if (!NSIsEmptyRect(gBitmapContextSetupState.boundsToClearBeforeDraw))
     {
-        NSRect clearBounds = PPGeometry_PixelBoundsCoveredByRect(
-                                        gBitmapContextSetupState.boundsToClearBeforeDraw);
+        NSRect clearBounds =
+                    PPGeometry_PixelBoundsCoveredByRect(
+                        NSIntersectionRect(gBitmapContextSetupState.boundsToClearBeforeDraw,
+                                            gContextBounds));
 
-        NSRectFillUsingOperation(clearBounds, NSCompositeClear);
-        SetContextDirtyInBounds(clearBounds);
+        if (!NSIsEmptyRect(clearBounds))
+        {
+            NSRectFillUsingOperation(clearBounds, NSCompositeClear);
+            SetContextDirtyInBounds(clearBounds);
+        }
+    }
+
+    if (gBitmapContextSetupState.copyBitmapToContextBeforeDraw)
+    {
+        [self drawAtPoint: NSZeroPoint];
     }
 
     return;
@@ -314,7 +352,7 @@ ERROR:
 
     if (!backgroundColor)
     {
-        gBitmapContextSetupState.boundsToClearBeforeDraw = [self ppFrameInPixels];
+        gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
     }
     else
     {
@@ -336,9 +374,9 @@ ERROR:
 
     PushDefaultBitmapContextSetupState();
 
-    if ((opacity > 0.0) && (opacity < 1.0))
+    if (opacity < 1.0)
     {
-        gBitmapContextSetupState.boundsToClearBeforeDraw = [self ppFrameInPixels];
+        gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
     }
 
     bitmap = [self ppGSPatch_ImageBitmapDissolvedToOpacity: opacity];
@@ -458,8 +496,7 @@ ERROR:
 - (void) ppGSPatch_SetupThumbnailBackgroundBitmap
 {
     PushDefaultBitmapContextSetupState();
-    gBitmapContextSetupState.boundsToClearBeforeDraw =
-                                            PPGeometry_OriginRectOfSize(_thumbnailFramesize);
+    gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
 
     [self ppGSPatch_SetupThumbnailBackgroundBitmap];
 
@@ -488,6 +525,62 @@ ERROR:
 
 @end
 
+@implementation PPLayersPanelController (PPGNUstepGlue_BitmapGraphicsContext)
+
+- (void) ppGSPatch_SetupLayerThumbnailBackgroundBitmapForCurrentPPDocument
+{
+    PushDefaultBitmapContextSetupState();
+    gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
+
+    [self ppGSPatch_SetupLayerThumbnailBackgroundBitmapForCurrentPPDocument];
+
+    PopBitmapContextSetupState();
+}
+
+- (NSImage *) ppGSPatch_CachedThumbnailForLayerAtIndex: (unsigned) index
+{
+    NSImage *returnValue;
+
+    PushDefaultBitmapContextSetupState();
+    gBitmapContextSetupState.copyBitmapToContextBeforeDraw = YES;
+
+    returnValue = [self ppGSPatch_CachedThumbnailForLayerAtIndex: index];
+
+    PopBitmapContextSetupState();
+
+    return returnValue;
+}
+
+@end
+
+@implementation PPLayerControlsPopupPanelController (PPGNUstepGlue_BitmapGraphicsContext)
+
+- (void) ppGSPatch_SetupPopupMenuThumbnailBackgroundBitmap
+{
+    PushDefaultBitmapContextSetupState();
+    gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
+
+    [self ppGSPatch_SetupPopupMenuThumbnailBackgroundBitmap];
+
+    PopBitmapContextSetupState();
+}
+
+- (NSImage *) ppGSPatch_PopupMenuThumbnailImageForLayerImage: (NSImage *) layerImage
+{
+    NSImage *returnValue;
+
+    PushDefaultBitmapContextSetupState();
+    gBitmapContextSetupState.copyBitmapToContextBeforeDraw = YES;
+
+    returnValue = [self ppGSPatch_PopupMenuThumbnailImageForLayerImage: layerImage];
+
+    PopBitmapContextSetupState();
+
+    return returnValue;
+}
+
+@end
+
 @implementation PPDocument (PPGNUstepGlue_BitmapGraphicsContext)
 
 - (NSBitmapImageRep *) ppGSPatch_MergedLayersBitmapFromIndex: (int) firstIndex
@@ -496,7 +589,7 @@ ERROR:
     NSBitmapImageRep *bitmap;
 
     PushDefaultBitmapContextSetupState();
-    gBitmapContextSetupState.boundsToClearBeforeDraw = _canvasFrame;
+    gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
 
     bitmap = [self ppGSPatch_MergedLayersBitmapFromIndex: firstIndex toIndex: lastIndex];
 
@@ -587,7 +680,7 @@ ERROR:
     bool returnValue;
 
     PushDefaultBitmapContextSetupState();
-    gBitmapContextSetupState.boundsToClearBeforeDraw = [destinationBitmap ppFrameInPixels];
+    gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
 
     returnValue = [self ppGSPatch_TileSelectionInBitmap: sourceBitmap
                         toBitmap: destinationBitmap];
@@ -600,6 +693,16 @@ ERROR:
 @end
 
 @implementation PPCanvasView (PPGNUstepGlue_BitmapGraphicsContext)
+
+- (void) ppGSPatch_UpdateVisibleBackground
+{
+    PushDefaultBitmapContextSetupState();
+    gBitmapContextSetupState.flushEntireContextAfterDraw = YES;
+
+    [self ppGSPatch_UpdateVisibleBackground];
+
+    PopBitmapContextSetupState();
+}
 
 - (void) ppGSPatch_SetSelectionToolOverlayToPath: (NSBezierPath *) path
             selectionMode: (PPSelectionMode) selectionMode
@@ -622,6 +725,20 @@ ERROR:
             shouldAntialias: shouldAntialias];
 
     gDisallowMaskBitmapThresholding = NO;
+
+    PopBitmapContextSetupState();
+}
+
+@end
+
+@implementation PPFilledRoundedRectView (PPGNUstepGlue_BitmapGraphicsContext)
+
+- (void) ppGSPatch_SetupFilledRoundedRectImage
+{
+    PushDefaultBitmapContextSetupState();
+    gBitmapContextSetupState.clearEntireContextBeforeDraw = YES;
+
+    [self ppGSPatch_SetupFilledRoundedRectImage];
 
     PopBitmapContextSetupState();
 }

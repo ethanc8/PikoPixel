@@ -1,7 +1,7 @@
 /*
     PPSRGBUtilities.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -36,6 +36,16 @@
 + (NSData *) ppSRGB_ICCProfileFromSystemFile;
 
 @end
+
+#if !PP_SDK_HAS_NSWINDOW_SETCOLORSPACE_METHOD
+
+@interface NSWindow (SetColorSpaceMethodForLegacySDKs)
+
+- (void) setColorSpace: (NSColorSpace *) colorSpace;
+
+@end
+
+#endif
 
 @implementation NSColor (PPSRGBUtilities)
 
@@ -165,7 +175,33 @@ ERROR:
         [self setProperty: NSImageColorSyncProfileData withValue: sRGB_ICCProfile];
     }
 
-#endif  // PP_DEPLOYMENT_TARGET_SUPPORTS_COLOR_MANAGEMENT
+#endif // PP_DEPLOYMENT_TARGET_SUPPORTS_COLOR_MANAGEMENT
+}
+
+@end
+
+@implementation NSWindow (PPSRGBUtilities)
+
+- (void) ppSetSRGBColorSpace
+{
+#if PP_DEPLOYMENT_TARGET_SUPPORTS_COLOR_MANAGEMENT
+
+    static bool needToCheckSetColorSpaceSelector = YES, setColorSpaceSelectorIsSupported = NO;
+
+    if (needToCheckSetColorSpaceSelector)
+    {
+        setColorSpaceSelectorIsSupported =
+            ([NSWindow instancesRespondToSelector: @selector(setColorSpace:)]) ? YES : NO;
+
+        needToCheckSetColorSpaceSelector = NO;
+    }
+
+    if (setColorSpaceSelectorIsSupported)
+    {
+        [self setColorSpace: [NSColorSpace ppSRGBColorSpace]];
+    }
+
+#endif // PP_DEPLOYMENT_TARGET_SUPPORTS_COLOR_MANAGEMENT
 }
 
 @end
@@ -213,11 +249,11 @@ ERROR:
 
 #   define kFilepath_sRGB_ICCProfile    @"/System/Library/ColorSync/Profiles/sRGB Profile.icc"
 
-#else   // !defined(__APPLE__)
+#else // !defined(__APPLE__)
 
 #   define kFilepath_sRGB_ICCProfile    nil
 
-#endif  // !defined(__APPLE__)
+#endif // !defined(__APPLE__)
 
 
 + (NSData *) ppSRGB_ICCProfileFromSystemFile

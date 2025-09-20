@@ -1,7 +1,7 @@
 /*
     PPLayersPanelController.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -36,6 +36,9 @@
 #import "PPTextAttributesDicts.h"
 #import "PPPanelDefaultFramePinnings.h"
 #import "NSObject_PPUtilities.h"
+#import "NSBitmapImageRep_PPUtilities.h"
+#import "NSImage_PPUtilities.h"
+#import "PPThumbnailUtilities.h"
 
 
 #define kLayersPanelNibName                     @"LayersPanel"
@@ -83,15 +86,15 @@
 - (void) removeAsObserverForPPLayersTableViewNotifications;
 - (void) handlePPLayersTableViewNotification_TextDidEndEditing: (NSNotification *) notification;
 
-- (void) setupLayerThumbnailsCacheForCurrentDocument;
+- (void) setupLayerThumbnailsCacheForCurrentPPDocument;
 - (void) destroyLayerThumbnailsCache;
-- (void) destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentDocument;
-- (void) setupLayerThumbnailImageRectsForCurrentDocument;
+- (void) destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentPPDocument;
+- (void) setupLayerThumbnailDrawMembersForCurrentPPDocument;
 - (NSImage *) cachedThumbnailForLayerAtIndex: (unsigned) index;
 - (void) destroyCachedThumbnailForLayerAtIndex: (unsigned) index;
 - (void) destroyAllCachedLayerThumbnails;
-- (void) setupLayerThumbnailBackgroundImage;
-- (void) destroyLayerThumbnailBackgroundImage;
+- (void) setupLayerThumbnailBackgroundBitmapForCurrentPPDocument;
+- (void) destroyLayerThumbnailBackgroundBitmap;
 
 - (id) cachedDisabledLayerNameAttrStringForLayerName: (NSString *) layerName;
 - (void) destroyAllCachedDisabledLayerNameAttrStrings;
@@ -434,7 +437,7 @@
     [self updateCanvasDisplayMode];
     [self updateLayerOperationTarget];
 
-    [self setupLayerThumbnailsCacheForCurrentDocument];
+    [self setupLayerThumbnailsCacheForCurrentPPDocument];
 
     [self destroyAllCachedDisabledLayerNameAttrStrings];
 
@@ -498,7 +501,7 @@
 
 - (void) handlePPDocumentNotification_ReorderedLayers: (NSNotification *) notification
 {
-    [self destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentDocument];
+    [self destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentPPDocument];
 
     [self reloadLayersTableDataAndUpdateSelection];
 }
@@ -506,7 +509,7 @@
 - (void) handlePPDocumentNotification_PerformedMultilayerOperation:
                                                             (NSNotification *) notification
 {
-    [self destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentDocument];
+    [self destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentPPDocument];
 
     [self reloadLayersTableDataAndUpdateSelection];
 }
@@ -554,7 +557,7 @@
 
 - (void) handlePPDocumentNotification_UpdatedBackgroundSettings: (NSNotification *) notification
 {
-    [self setupLayerThumbnailBackgroundImage];
+    [self setupLayerThumbnailBackgroundBitmapForCurrentPPDocument];
 
     [self destroyAllCachedLayerThumbnails];
 
@@ -637,7 +640,7 @@
 - (void) handlePPLayerControlButtonImagesManagerNotification_ChangedDrawLayerImages:
                                                                 (NSNotification *) notification
 {
-    if (![self panelIsVisible])
+    if (!_ppDocument || ![self panelIsVisible])
     {
         _needToUpdateLayerControlButtonImages = YES;
 
@@ -658,7 +661,7 @@
 - (void) handlePPLayerControlButtonImagesManagerNotification_ChangedEnabledLayersImages:
                                                                 (NSNotification *) notification
 {
-    if (![self panelIsVisible])
+    if (!_ppDocument || ![self panelIsVisible])
     {
         _needToUpdateLayerControlButtonImages = YES;
 
@@ -916,34 +919,40 @@
 
 #pragma mark Layers table thumbnails
 
-- (void) setupLayerThumbnailsCacheForCurrentDocument
+- (void) setupLayerThumbnailsCacheForCurrentPPDocument
 {
-    [self destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentDocument];
+    [self destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentPPDocument];
 
-    [self setupLayerThumbnailImageRectsForCurrentDocument];
+    [self setupLayerThumbnailDrawMembersForCurrentPPDocument];
 
-    [self setupLayerThumbnailBackgroundImage];
+    [self setupLayerThumbnailBackgroundBitmapForCurrentPPDocument];
 }
 
 - (void) destroyLayerThumbnailsCache
 {
     [self destroyAllCachedLayerThumbnails];
-    [self destroyLayerThumbnailBackgroundImage];
+    [self destroyLayerThumbnailBackgroundBitmap];
 }
 
-- (void) destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentDocument
+- (void) destroyAllCachedLayerThumbnailsAndResizeCacheForCurrentPPDocument
 {
     [self destroyAllCachedLayerThumbnails];
 
     _numCachedLayerThumbnails = [_ppDocument numLayers];
 }
 
-- (void) setupLayerThumbnailImageRectsForCurrentDocument
+- (void) setupLayerThumbnailDrawMembersForCurrentPPDocument
 {
     _layerThumbnailSourceRect.size = [_ppDocument canvasSize];
     _layerThumbnailDestinationRect.size =
         PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(_layerThumbnailSourceRect.size,
                                                                 _layerThumbnailMaxSize).size;
+
+    _layerThumbnailInterpolation =
+        PPThumbUtils_ImageInterpolationForSourceRectToDestinationRect(
+                                                                _layerThumbnailSourceRect,
+                                                                _layerThumbnailDestinationRect);
+
 }
 
 - (NSImage *) cachedThumbnailForLayerAtIndex: (unsigned) index
@@ -959,26 +968,29 @@
 
     if (!thumbnailImage)
     {
+        NSBitmapImageRep *thumbnailBitmap;
         NSImage *layerImage;
 
         layerImage = [[_ppDocument layerAtIndex: index] image];
-        thumbnailImage = [[_layerThumbnailBackgroundImage copy] autorelease];
+        thumbnailBitmap = [[_layerThumbnailBackgroundBitmap copy] autorelease];
 
-        if (!layerImage || !thumbnailImage)
+        if (!layerImage || !thumbnailBitmap)
         {
             goto ERROR;
         }
 
-        [thumbnailImage lockFocus];
+        [thumbnailBitmap ppSetAsCurrentGraphicsContext];
 
-        [[NSGraphicsContext currentContext] setImageInterpolation: NSImageInterpolationLow];
+        [[NSGraphicsContext currentContext] setImageInterpolation: _layerThumbnailInterpolation];
 
         [layerImage drawInRect: _layerThumbnailDestinationRect
                     fromRect: _layerThumbnailSourceRect
                     operation: NSCompositeSourceOver
                     fraction: 1.0f];
 
-        [thumbnailImage unlockFocus];
+        [thumbnailBitmap ppRestoreGraphicsContext];
+
+        thumbnailImage = [NSImage ppImageWithBitmap: thumbnailBitmap];
 
         _cachedLayerThumbnailImages[index] = [thumbnailImage retain];
     }
@@ -1017,15 +1029,15 @@ ERROR:
     }
 }
 
-- (void) setupLayerThumbnailBackgroundImage
+- (void) setupLayerThumbnailBackgroundBitmapForCurrentPPDocument
 {
     PPBackgroundPattern *documentBackgroundPattern, *thumbnailBackgroundPattern;
     float patternScalingFactor;
     NSColor *thumbnailBackgroundPatternColor;
     NSSize backgroundImageSize;
-    NSImage *backgroundImage;
+    NSBitmapImageRep *backgroundBitmap;
 
-    [self destroyLayerThumbnailBackgroundImage];
+    [self destroyLayerThumbnailBackgroundBitmap];
 
     if (!_ppDocument || NSIsEmptyRect(_layerThumbnailSourceRect))
     {
@@ -1059,19 +1071,19 @@ ERROR:
         goto ERROR;
     }
 
-    backgroundImage = [[[NSImage alloc] initWithSize: backgroundImageSize] autorelease];
+    backgroundBitmap = [NSBitmapImageRep ppImageBitmapOfSize: backgroundImageSize];
 
-    if (!backgroundImage)
+    if (!backgroundBitmap)
         goto ERROR;
 
-    [backgroundImage lockFocus];
+    [backgroundBitmap ppSetAsCurrentGraphicsContext];
 
     [thumbnailBackgroundPatternColor set];
     NSRectFill(_layerThumbnailDestinationRect);
 
-    [backgroundImage unlockFocus];
+    [backgroundBitmap ppRestoreGraphicsContext];
 
-    _layerThumbnailBackgroundImage = [backgroundImage retain];
+    _layerThumbnailBackgroundBitmap = [backgroundBitmap retain];
 
     return;
 
@@ -1079,10 +1091,10 @@ ERROR:
     return;
 }
 
-- (void) destroyLayerThumbnailBackgroundImage
+- (void) destroyLayerThumbnailBackgroundBitmap
 {
-    [_layerThumbnailBackgroundImage release];
-    _layerThumbnailBackgroundImage = nil;
+    [_layerThumbnailBackgroundBitmap release];
+    _layerThumbnailBackgroundBitmap = nil;
 }
 
 #pragma mark Layers table disabled layer titles

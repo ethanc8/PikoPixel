@@ -1,7 +1,7 @@
 /*
     PPFilledRoundedRectView.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -23,6 +23,9 @@
 */
 
 #import "PPFilledRoundedRectView.h"
+
+#import "NSBitmapImageRep_PPUtilities.h"
+#import "NSImage_PPUtilities.h"
 
 
 // distance from the shape's corner edge to begin the curve for the rounded corner
@@ -104,22 +107,28 @@ ERROR:
 
 - (void) setupFilledRoundedRectImage
 {
-    NSSize imageSize;
+    NSSize backgroundImageSize;
+    NSBitmapImageRep *backgroundBitmap;
     NSImage *backgroundImage;
 
-    imageSize = [self frame].size;
+    backgroundImageSize = [self frame].size;
 
-    backgroundImage = [[[NSImage alloc] initWithSize: imageSize] autorelease];
+    backgroundBitmap = [NSBitmapImageRep ppImageBitmapOfSize: backgroundImageSize];
+
+    if (!backgroundBitmap)
+        goto ERROR;
+
+    [backgroundBitmap ppSetAsCurrentGraphicsContext];
+
+    [_color set];
+    [RoundedRectPathOfSize(backgroundImageSize) fill];
+
+    [backgroundBitmap ppRestoreGraphicsContext];
+
+    backgroundImage = [NSImage ppImageWithBitmap: backgroundBitmap];
 
     if (!backgroundImage)
         goto ERROR;
-
-    [backgroundImage lockFocus];
-
-    [_color set];
-    [RoundedRectPathOfSize(imageSize) fill];
-
-    [backgroundImage unlockFocus];
 
     [self setImage: backgroundImage];
 

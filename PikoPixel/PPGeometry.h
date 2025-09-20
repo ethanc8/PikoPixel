@@ -1,7 +1,7 @@
 /*
     PPGeometry.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -53,7 +53,9 @@ bool PPGeometry_SizeExceedsDimension(NSSize size, float dimension);
 NSPoint PPGeometry_OriginPointForCenteringRectAtPoint(NSRect rect, NSPoint centerPoint);
 NSPoint PPGeometry_OriginPointForCenteringSizeInSize(NSSize centeringSize, NSSize centerSize);
 NSRect PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(NSSize sourceSize,
-                                                                NSSize destinationSize);
+                                                            NSSize destinationSize);
+float PPGeometry_ScalingFactorOfSourceRectToDestinationRect(NSRect sourceRect,
+                                                            NSRect destinationRect);
 NSPoint PPGeometry_OriginPointForConfiningRectInsideRect(NSRect rect, NSRect confinementBounds);
 NSPoint PPGeometry_FarthestPointOnDiagonal(NSPoint originPoint, NSPoint point);
 NSPoint PPGeometry_NearestPointOnOneSixteenthSlope(NSPoint originPoint, NSPoint point);

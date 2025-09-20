@@ -1,7 +1,7 @@
 /*
     NSWindow_PPUtilities.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -25,14 +25,21 @@
 #import "NSWindow_PPUtilities.h"
 
 #import "PPGeometry.h"
+#import "NSBitmapImageRep_PPUtilities.h"
+#import "NSImage_PPUtilities.h"
 
 
-#define kWindowAnimationBehavior_None           2   // value of NSWindowAnimationBehaviorNone
-#define kIndexOfFirstInvocationMethodArgument   2
+#if !PP_SDK_HAS_NSWINDOWANIMATION
 
+#   define NSWindowAnimationBehaviorNone    2
 
-static NSInvocation *DisableAnimationBehaviorSharedInvocation(void);
+@interface NSWindow (SetAnimationBehaviorMethodForLegacySDKs)
 
+- (void) setAnimationBehavior: (NSInteger) animationBehavior;
+
+@end
+
+#endif // !PP_SDK_HAS_NSWINDOWANIMATION
 
 @implementation NSWindow (PPUtilities)
 
@@ -48,7 +55,8 @@ static NSInvocation *DisableAnimationBehaviorSharedInvocation(void);
 {
     NSButton *titlebarIconButton;
     NSSize buttonImageSize;
-    NSImage *buttonImage;
+    NSBitmapImageRep *buttonBitmap = nil;
+    NSImage *buttonImage = nil;
 
     titlebarIconButton = [self standardWindowButton: NSWindowDocumentIconButton];
 
@@ -56,9 +64,13 @@ static NSInvocation *DisableAnimationBehaviorSharedInvocation(void);
         return;
 
     buttonImageSize = [titlebarIconButton bounds].size;
-    buttonImage = [[[NSImage alloc] initWithSize: buttonImageSize] autorelease];
 
-    if (buttonImage && iconImage)
+    if (iconImage)
+    {
+        buttonBitmap = [NSBitmapImageRep ppImageBitmapOfSize: buttonImageSize];
+    }
+
+    if (buttonBitmap)
     {
         NSRect iconImageFrame, buttonBoundsForIconImage;
 
@@ -70,7 +82,7 @@ static NSInvocation *DisableAnimationBehaviorSharedInvocation(void);
 
         if (!NSIsEmptyRect(buttonBoundsForIconImage))
         {
-            [buttonImage lockFocus];
+            [buttonBitmap ppSetAsCurrentGraphicsContext];
 
             [[NSGraphicsContext currentContext]
                                         setImageInterpolation: NSImageInterpolationHigh];
@@ -80,72 +92,32 @@ static NSInvocation *DisableAnimationBehaviorSharedInvocation(void);
                         operation: NSCompositeCopy
                         fraction: 1.0f];
 
-            [buttonImage unlockFocus];
+            [buttonBitmap ppRestoreGraphicsContext];
         }
+
+        buttonImage = [NSImage ppImageWithBitmap: buttonBitmap];
     }
 
     [titlebarIconButton setImage: buttonImage];
 }
 
-- (void) ppDisableOSXLionAnimationBehavior
+- (void) ppDisableWindowAnimation
 {
-    NSInvocation *disableAnimationBehaviorInvocation =
-                                                DisableAnimationBehaviorSharedInvocation();
+    static bool needToCheckSetAnimationBehaviorSelector = YES,
+                setAnimationBehaviorSelectorIsSupported = NO;
 
-    if (disableAnimationBehaviorInvocation)
+    if (needToCheckSetAnimationBehaviorSelector)
     {
-        [disableAnimationBehaviorInvocation invokeWithTarget: self];
+        setAnimationBehaviorSelectorIsSupported =
+            ([NSWindow instancesRespondToSelector: @selector(setAnimationBehavior:)]) ? YES : NO;
+
+        needToCheckSetAnimationBehaviorSelector = NO;
+    }
+
+    if (setAnimationBehaviorSelectorIsSupported)
+    {
+        [self setAnimationBehavior: NSWindowAnimationBehaviorNone];
     }
 }
 
 @end
-
-#pragma mark Private functions
-
-static NSInvocation *DisableAnimationBehaviorSharedInvocation(void)
-{
-    static SEL setAnimationBehaviorSelector = NULL;
-    static NSInvocation *disableAnimationBehaviorInvocation = nil;
-
-    if (!setAnimationBehaviorSelector)
-    {
-        setAnimationBehaviorSelector = NSSelectorFromString(@"setAnimationBehavior:");
-
-        if (!setAnimationBehaviorSelector)
-            goto ERROR;
-    }
-
-    if (![NSWindow instancesRespondToSelector: setAnimationBehaviorSelector])
-    {
-        return nil;
-    }
-
-    if (!disableAnimationBehaviorInvocation)
-    {
-        NSMethodSignature *methodSignature;
-        NSInteger animationBehaviorArgument;
-
-        methodSignature =
-                [NSWindow instanceMethodSignatureForSelector: setAnimationBehaviorSelector];
-
-        if (!methodSignature)
-            goto ERROR;
-
-        disableAnimationBehaviorInvocation =
-                    [[NSInvocation invocationWithMethodSignature: methodSignature] retain];
-
-        if (!disableAnimationBehaviorInvocation)
-            goto ERROR;
-
-        animationBehaviorArgument = kWindowAnimationBehavior_None;
-
-        [disableAnimationBehaviorInvocation setSelector: setAnimationBehaviorSelector];
-        [disableAnimationBehaviorInvocation setArgument: &animationBehaviorArgument
-                                            atIndex: kIndexOfFirstInvocationMethodArgument];
-    }
-
-    return disableAnimationBehaviorInvocation;
-
-ERROR:
-    return nil;
-}

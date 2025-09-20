@@ -1,7 +1,7 @@
 /*
     PPLineTool.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -88,6 +88,13 @@ ERROR:
     _modifierKeyDown_DeleteSegment =
                             (modifierKeyFlags & kModifierKeyMask_DeleteLineSegment) ? YES : NO;
 
+#if PP_DEPLOYMENT_TARGET_ALLOWS_SYSTEM_INTERCEPTION_OF_COMMAND_KEY
+
+    _commandKeyIsPressed = (modifierKeyFlags & NSCommandKeyMask) ? YES : NO;
+    _disallowDeleteSegment = _commandKeyIsPressed;
+
+#endif
+
     _shouldFillDrawPath = NO;
 
     [ppDocument beginDrawingWithPenMode: kPPPenMode_Fill];
@@ -101,8 +108,8 @@ ERROR:
             mouseDownPoint: (NSPoint) mouseDownPoint
             modifierKeyFlags: (unsigned) modifierKeyFlags
 {
-    bool modifierKeyDown_NewSegment, modifierKeyDown_DeleteSegment, shouldFillDrawPath,
-            shouldRedrawLine = NO, endPointDidMove;
+    bool modifierKeyDown_NewSegment, modifierKeyDown_DeleteSegment, allowDeleteSegment,
+            shouldFillDrawPath, shouldRedrawLine = NO, endPointDidMove;
 
     // new/delete segment modifiers
 
@@ -111,6 +118,37 @@ ERROR:
 
     modifierKeyDown_DeleteSegment =
                             (modifierKeyFlags & kModifierKeyMask_DeleteLineSegment) ? YES : NO;
+
+    allowDeleteSegment = (!modifierKeyDown_NewSegment) ? YES : NO;
+
+#if PP_DEPLOYMENT_TARGET_ALLOWS_SYSTEM_INTERCEPTION_OF_COMMAND_KEY
+
+    // some Linux/BSD desktop environments intercept the Command/Super key when it's pressed
+    // by itself, so the user has to press Command+Option/Super+Alt in order to enable the
+    // "Fill Drawn Shape" mode, however, this may interfere with the "Delete Segment" mode
+    // (Option/Alt key); in order to avoid conflicts between the two modes, the "Delete Segment"
+    // mode is disallowed as soon as the Command-key modifier flag's raised (the key may have
+    // already been pressed for awhile, but doesn't pass through to PP until another modifier's
+    // pressed), and "Delete Segment" is not allowed again until both the Command & Option keys
+    // are up
+
+    _commandKeyIsPressed = (modifierKeyFlags & NSCommandKeyMask) ? YES : NO;
+
+    if (_commandKeyIsPressed)
+    {
+        _disallowDeleteSegment = YES;
+    }
+    else if (_disallowDeleteSegment && !modifierKeyDown_DeleteSegment)
+    {
+        _disallowDeleteSegment = NO;
+    }
+
+    if (_disallowDeleteSegment)
+    {
+        allowDeleteSegment = NO;
+    }
+
+#endif // PP_DEPLOYMENT_TARGET_ALLOWS_SYSTEM_INTERCEPTION_OF_COMMAND_KEY
 
     if (_modifierKeyDown_NewSegment != modifierKeyDown_NewSegment)
     {
@@ -126,7 +164,7 @@ ERROR:
     {
         _modifierKeyDown_DeleteSegment = modifierKeyDown_DeleteSegment;
 
-        if (_modifierKeyDown_DeleteSegment && !modifierKeyDown_NewSegment)
+        if (_modifierKeyDown_DeleteSegment && allowDeleteSegment)
         {
             [self deleteLastSegment];
 

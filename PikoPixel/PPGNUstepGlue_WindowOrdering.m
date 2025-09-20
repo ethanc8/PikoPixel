@@ -1,7 +1,7 @@
 /*
     PPGNUstepGlue_WindowOrdering.m
 
-    Copyright 2014-2018 Josh Freeman
+    Copyright 2014-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for GNUstep.
@@ -22,23 +22,21 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-//  Workaround for window-ordering issue in GNUstep when running on Compiz, KWin, or Xfwm window
-// managers: Document windows can appear in front of higher-level windows, such as submenus
-// & floating windows.
+//  Workarounds for several window-ordering issues in GNUstep affecting various window managers:
+// Document windows (NSNormalWindowLevel) can obscure higher-level windows that should always
+// stay in front.
 //
-//  Refactored in version 1.0 BETA9d, since the previous version of this workaround caused
-// PikoPixel's panels to occasionally show up in the window list of Xfce's menu bar (which
-// should only list document windows). Compiz & KWin weren't affected by this issue.
+//  - Menus: On Compiz & Xfwm, the main menu's submenus can be obscured behind document windows.
+// The workaround is to set the window level of the main menu's submenu windows to
+// NSMainMenuWindowLevel.
 //
-//  As of 1.0 BETA9d, also fixed an app-deactivate issue on Xfwm: Closing the Layers panel or
-// the Tool Modifier Tips panel using the panel's close button sends the main window to the
-// background and deactivates PikoPixel (oddly, this issue doesn't happen with the other panels).
-//  The app-deactivate issue seems to be caused by the window-ordering workaround itself,
-// because the issue disappears if PikoPixel runs with the workaround disabled (the issue also
-// appeared with the previous version of the workaround). Compiz & KWin don't seem to be
-// affected by this issue, so the app-deactivate workaround is only installed when running on
-// Xfwm. (Workaround is to set a cutoff date of 0.3 seconds after the user closes a panel, and
-// if the app is deactivated before the cutoff date, it's automatically reactivated).
+//  - Modals: On all window managers except WindowMaker, modal windows (open & save panels, etc.)
+// can be obscured behind document windows. The workaround is to make the modal window a child
+// window of the current main document window, ordered NSWindowAbove.
+//
+//  - Panels: On Compiz & KWin, floating panels can be obscured behind document windows. The
+// workaround is to set all panels to be child windows of the current main document window,
+// ordered NSWindowAbove.
 
 #ifdef GNUSTEP
 
@@ -55,20 +53,16 @@
 #import "PPScreencastPopupPanelController.h"
 
 
-// Install WindowOrdering glue only if the window manager is Compiz, KWin, or Xfwm
-#define kTargetWindowManagerTypesMask_WindowOrdering        \
+#define kTargetWindowManagerTypesMask_WindowOrdering_Menus  \
                 (kPPGSWindowManagerTypeMask_Compiz          \
-                | kPPGSWindowManagerTypeMask_KWin           \
                 | kPPGSWindowManagerTypeMask_Xfwm)
 
-// Install WindowOrdering app-deactivate workaround only if the window manager is Xfwm
-#define kTargetWindowManagerTypesMask_WindowOrdering_AppDeactivateWorkaround    \
-                (kPPGSWindowManagerTypeMask_Xfwm)
+#define kTargetWindowManagerTypesMask_WindowOrdering_Modals \
+                (~kPPGSWindowManagerTypeMask_WindowMaker)
 
-#define kTimeIntervalToDisallowAppDeactivateAfterPanelClose (0.3)
-
-
-static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
+#define kTargetWindowManagerTypesMask_WindowOrdering_Panels \
+                (kPPGSWindowManagerTypeMask_Compiz          \
+                | kPPGSWindowManagerTypeMask_KWin)
 
 
 @interface NSMenu (PPGNUstepGlue_WindowOrderingUtilities)
@@ -107,40 +101,21 @@ static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
 
 @implementation NSObject (PPGNUstepGlue_WindowOrdering)
 
-+ (void) ppGSGlue_WindowOrdering_InstallPatches
++ (void) ppGSGlue_WindowOrdering_Menus_Install
+{
+    [[NSApp mainMenu] ppGSGlue_SetAllMenuWindowsToMainMenuLevel];
+}
+
++ (void) ppGSGlue_WindowOrdering_Modals_Install
 {
     macroSwizzleInstanceMethod(PPApplication, runModalForWindow:,
                                 ppGSPatch_WindowOrdering_RunModalForWindow:);
+}
 
++ (void) ppGSGlue_WindowOrdering_Panels_Install
+{
     macroSwizzleInstanceMethod(PPDocumentWindowController, windowDidBecomeMain:,
                                 ppGSPatch_WindowDidBecomeMain:);
-}
-
-+ (void) ppGSGlue_WindowOrdering_AppDeactivateWorkaround_InstallPatches
-{
-    macroSwizzleInstanceMethod(PPPanelController, windowShouldClose:,
-                                ppGSPatch_WindowShouldClose:);
-
-    macroSwizzleInstanceMethod(PPApplication, deactivate, ppGSPatch_Deactivate);
-}
-
-+ (void) ppGSGlue_WindowOrdering_Install
-{
-    if (!PPGSGlueUtils_WindowManagerMatchesTypeMask(
-                                                kTargetWindowManagerTypesMask_WindowOrdering))
-    {
-        return;
-    }
-
-    [self ppGSGlue_WindowOrdering_InstallPatches];
-
-    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(
-                        kTargetWindowManagerTypesMask_WindowOrdering_AppDeactivateWorkaround))
-    {
-        [self ppGSGlue_WindowOrdering_AppDeactivateWorkaround_InstallPatches];
-    }
-
-    [[NSApp mainMenu] ppGSGlue_SetAllMenuWindowsToMainMenuLevel];
 
 #if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
 
@@ -150,6 +125,27 @@ static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
 #endif  // PP_OPTIONAL__BUILD_WITH_SCREENCASTING
 }
 
++ (void) ppGSGlue_WindowOrdering_Install
+{
+    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(
+                                        kTargetWindowManagerTypesMask_WindowOrdering_Menus))
+    {
+        [self ppGSGlue_WindowOrdering_Menus_Install];
+    }
+
+    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(
+                                        kTargetWindowManagerTypesMask_WindowOrdering_Modals))
+    {
+        [self ppGSGlue_WindowOrdering_Modals_Install];
+    }
+
+    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(
+                                        kTargetWindowManagerTypesMask_WindowOrdering_Panels))
+    {
+        [self ppGSGlue_WindowOrdering_Panels_Install];
+    }
+}
+
 + (void) load
 {
     macroPerformNSObjectSelectorAfterAppLoads(ppGSGlue_WindowOrdering_Install);
@@ -157,16 +153,21 @@ static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
 
 @end
 
-@implementation PPApplication (PPGNUstepGlue_WindowOrdering)
+@implementation PPApplication (PPGNUstepGlue_WindowOrdering_Modals)
 
 - (NSInteger) ppGSPatch_WindowOrdering_RunModalForWindow: (NSWindow *) theWindow
 {
+    NSWindow *mainWindow;
     NSInteger returnValue;
     bool didManuallyOrderModalWindowToFront = NO;
 
+    mainWindow = [self mainWindow];
+
+    [mainWindow orderFrontRegardless];
+
     if (![theWindow parentWindow])
     {
-        [theWindow ppGSGlue_SetupToRemainInFrontOfWindow: [self mainWindow]];
+        [theWindow ppGSGlue_SetupToRemainInFrontOfWindow: mainWindow];
         didManuallyOrderModalWindowToFront = YES;
     }
 
@@ -182,48 +183,13 @@ static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
 
 @end
 
-@implementation PPDocumentWindowController (PPGNUstepGlue_WindowOrdering)
+@implementation PPDocumentWindowController (PPGNUstepGlue_WindowOrdering_Panels)
 
 - (void) ppGSPatch_WindowDidBecomeMain: (NSNotification *) notification
 {
     [self ppGSPatch_WindowDidBecomeMain: notification];
 
     [self ppGSGlue_SetupAllPanelsToRemainInFrontOfWindow: [notification object]];
-}
-
-@end
-
-@implementation PPPanelController (PPGNUstepGlue_WindowOrdering_AppDeactivateWorkaround)
-
-- (BOOL) ppGSPatch_WindowShouldClose: (id) sender
-{
-    [gCutoffDateForDisallowingAppDeactivate release];
-    gCutoffDateForDisallowingAppDeactivate =
-        [[NSDate dateWithTimeIntervalSinceNow:
-                                        kTimeIntervalToDisallowAppDeactivateAfterPanelClose]
-            retain];
-
-    return [self ppGSPatch_WindowShouldClose: sender];
-}
-
-@end
-
-@implementation PPApplication (PPGNUstepGlue_WindowOrdering_AppDeactivateWorkaround)
-
-- (void) ppGSPatch_Deactivate
-{
-    [self ppGSPatch_Deactivate];
-
-    if (gCutoffDateForDisallowingAppDeactivate)
-    {
-        if ([gCutoffDateForDisallowingAppDeactivate timeIntervalSinceNow] > 0)
-        {
-            [self performSelector: @selector(unhide:) withObject: self afterDelay: 0.0];
-        }
-
-        [gCutoffDateForDisallowingAppDeactivate release];
-        gCutoffDateForDisallowingAppDeactivate = nil;
-    }
 }
 
 @end
@@ -258,7 +224,7 @@ static NSDate *gCutoffDateForDisallowingAppDeactivate = nil;
 
 @implementation NSWindow (PPGNUstepGlue_WindowOrderingUtilities)
 
-- (void) ppGSGlue_SetupToRemainInFrontOfWindow:  (NSWindow *) window
+- (void) ppGSGlue_SetupToRemainInFrontOfWindow: (NSWindow *) window
 {
     NSWindow *currentParentWindow = [self parentWindow];
 

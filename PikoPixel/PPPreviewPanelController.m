@@ -1,7 +1,7 @@
 /*
     PPPreviewPanelController.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -57,6 +57,8 @@ typedef enum
                                                                 (NSNotification *) notification;
 
 - (void) setupPreviewImage;
+
+- (void) clearPreviewImage;
 
 - (void) setupPreviewImageUpdateModeForScale: (float) scale;
 
@@ -238,6 +240,11 @@ typedef enum
 
 - (void) handlePPDocumentNotification_ReloadedDocument: (NSNotification *) notification
 {
+    // the document's thumbnail image may remain the same object, and -[PPPreviewView setImage:]
+    // won't redraw the view unless it's passed a different object from its current image, so
+    // clear the preview view's image first to force it to redraw
+    [self clearPreviewImage];
+
     [self setupPreviewImage];
 }
 
@@ -248,6 +255,11 @@ typedef enum
     [_previewView setImage: [_ppDocument mergedVisibleLayersThumbnailImage]];
 
     _needToUpdatePreviewImage = NO;
+}
+
+- (void) clearPreviewImage
+{
+    [_previewView setImage: nil];
 }
 
 - (void) setupPreviewImageUpdateModeForScale: (float) scale

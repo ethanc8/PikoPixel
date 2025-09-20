@@ -1,7 +1,7 @@
 /*
     PPCanvasView.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -54,6 +54,7 @@
     NSBitmapImageRep *_zoomedVisibleCanvasBitmap;
     NSImage *_zoomedVisibleCanvasImage;
 
+    NSBitmapImageRep *_zoomedVisibleBackgroundBitmap;
     NSImage *_zoomedVisibleBackgroundImage;
 
     NSImage *_backgroundImage;
@@ -62,7 +63,6 @@
 #if PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
     NSBitmapImageRep *_retinaDisplayBuffer;
-    NSBitmapImageRep *_retinaBackgroundImageBuffer;
 
 #endif  // PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
@@ -373,16 +373,13 @@
 
 @end
 
-
 #if PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
 @interface PPCanvasView (RetinaDrawing)
 
-+ (void) initializeRetinaDrawing;
-
 - (void) setupRetinaDrawingForCurrentDisplay;
-- (void) setupRetinaDrawingBuffersForResizedView;
-- (void) destroyRetinaDrawingBuffers;
+- (void) setupRetinaDrawingForResizedView;
+- (void) destroyRetinaDrawingMembers;
 
 - (void) beginDrawingToRetinaDisplayBufferInRect: (NSRect) rect;
 - (void) finishDrawingToRetinaDisplayBufferInRect: (NSRect) rect;

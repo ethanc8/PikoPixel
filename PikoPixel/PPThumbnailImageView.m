@@ -1,7 +1,7 @@
 /*
     PPThumbnailImageView.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -28,6 +28,7 @@
 #import "PPGeometry.h"
 #import "PPBackgroundPattern.h"
 #import "PPDefines.h"
+#import "PPThumbnailUtilities.h"
 
 
 @interface PPThumbnailImageView (PrivateMethods)
@@ -88,14 +89,14 @@ ERROR:
         _sourceImageFrame.size = imageSize;
 
         _scaledThumbnailImageBounds =
-                PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(imageSize, _viewSize);
+            PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(imageSize, _viewSize);
 
         _thumbnailScale =
-            (!PPGeometry_IsZeroSize(imageSize)) ?
-                            _scaledThumbnailImageBounds.size.width / imageSize.width : 0.0f;
+            PPGeometry_ScalingFactorOfSourceRectToDestinationRect(_sourceImageFrame,
+                                                                _scaledThumbnailImageBounds);
 
         _imageInterpolationType =
-                (_thumbnailScale > 1.0f) ? NSImageInterpolationNone : NSImageInterpolationLow;
+            PPThumbUtils_ImageInterpolationForScalingFactor(_thumbnailScale);
 
         [self setupScaledBackgroundPattern];
 
@@ -232,8 +233,6 @@ ERROR:
 
 - (void) setupBackgroundImageDrawMembers
 {
-    float backgroundImageScale;
-
     if (!_sourceBackgroundImage)
         goto ERROR;
 
@@ -248,11 +247,10 @@ ERROR:
         PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(_sourceBackgroundImageFrame.size,
                                                             _scaledThumbnailImageBounds.size);
 
-    backgroundImageScale =
-        _sourceBackgroundImageDrawBounds.size.width / _sourceBackgroundImageFrame.size.width;
-
     _backgroundImageInterpolationType =
-            (backgroundImageScale > 0) ? NSImageInterpolationNone : NSImageInterpolationHigh;
+        PPThumbUtils_ImageInterpolationForSourceRectToDestinationRect(
+                                                            _sourceBackgroundImageFrame,
+                                                            _sourceBackgroundImageDrawBounds);
 
     return;
 

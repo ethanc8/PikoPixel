@@ -1,7 +1,7 @@
 /*
     PPSDKNativeTypes.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -67,12 +67,12 @@
 // as a type, and the styleMask parameter for -[NSWindow initWithContentRect:...] uses the new
 // type; On older SDKs, the method's styleMask parameter is an NSUInteger
 
-#if PP_SDK_DEFINES_TYPE_NSWINDOWSTYLEMASK
+#if PP_SDK_HAS_NSWINDOWSTYLEMASK_TYPE
 
     typedef NSWindowStyleMask PPSDKNativeType_NSWindowStyleMask;
 
-#else   // !PP_SDK_DEFINES_TYPE_NSWINDOWSTYLEMASK
+#else   // !PP_SDK_HAS_NSWINDOWSTYLEMASK_TYPE
 
     typedef NSUInteger PPSDKNativeType_NSWindowStyleMask;
 
-#endif  // PP_SDK_DEFINES_TYPE_NSWINDOWSTYLEMASK
+#endif  // PP_SDK_HAS_NSWINDOWSTYLEMASK_TYPE

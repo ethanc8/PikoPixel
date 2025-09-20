@@ -1,7 +1,7 @@
 /*
     PPRuntimeEnvironmentMacros.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -25,42 +25,26 @@
 #if defined(__APPLE__)
 
 
-#   import <Foundation/Foundation.h>
+#   import <Cocoa/Cocoa.h>
 
-#   ifndef NSFoundationVersionNumber10_5
-#       define NSFoundationVersionNumber10_5    677.00
-#   endif
 
-#   ifndef NSFoundationVersionNumber10_6
-#       define NSFoundationVersionNumber10_6    751.00
-#   endif
-
-#   ifndef NSFoundationVersionNumber10_7
-#       define NSFoundationVersionNumber10_7    833.10
-#   endif
-
-#   ifndef NSFoundationVersionNumber10_8
-#       define NSFoundationVersionNumber10_8    945.00
-#   endif
-
-#   ifndef NSFoundationVersionNumber10_10
-#       define NSFoundationVersionNumber10_10   1151.00
-#   endif
-
-#   ifndef NSFoundationVersionNumber10_10_3
-#       define NSFoundationVersionNumber10_10_3 1153.20
-#   endif
-
-#   ifndef NSFoundationVersionNumber10_12
-#       define NSFoundationVersionNumber10_12   1300.00
-#   endif
+// macro duplicates of NSAppKitVersionNumber* constant values from NSApplication.h, to allow
+// referencing newer system versions when building on older SDKs
+#   define _PP_NSAppKitVersionNumber10_5    949
+#   define _PP_NSAppKitVersionNumber10_6    1038
+#   define _PP_NSAppKitVersionNumber10_7    1138
+#   define _PP_NSAppKitVersionNumber10_8    1187
+#   define _PP_NSAppKitVersionNumber10_10   1343
+#   define _PP_NSAppKitVersionNumber10_10_3 1347
+#   define _PP_NSAppKitVersionNumber10_12   1504
+#   define _PP_NSAppKitVersionNumber10_14   1671
 
 
 #   define _PP_RUNTIME_CHECK__MAC_OS_X_VERSION_IS_AT_LEAST_10_(DOT_VERSION)             \
-                (NSFoundationVersionNumber >= NSFoundationVersionNumber10_##DOT_VERSION)
+                (NSAppKitVersionNumber >= _PP_NSAppKitVersionNumber10_##DOT_VERSION)
 
 #   define _PP_RUNTIME_CHECK__MAC_OS_X_VERSION_IS_EARLIER_THAN_10_(DOT_VERSION)         \
-                (NSFoundationVersionNumber < NSFoundationVersionNumber10_##DOT_VERSION)
+                (NSAppKitVersionNumber < _PP_NSAppKitVersionNumber10_##DOT_VERSION)
 
 
 #   define PP_RUNTIME_CHECK__RUNTIME_SUPPORTS_OBJC_RUNTIME_API_VERSION_2                \
@@ -74,6 +58,9 @@
 
 #   define PP_RUNTIME_CHECK__RUNTIME_REQUIRES_MANUAL_SETUP_OF_AUTOSAVE_FILE_EXTENSIONS  \
                 (_PP_RUNTIME_CHECK__MAC_OS_X_VERSION_IS_EARLIER_THAN_10_(5))
+
+#   define PP_RUNTIME_CHECK__DRAWING_TO_IMAGES_IS_FASTER_THAN_DRAWING_TO_BITMAPS        \
+                (_PP_RUNTIME_CHECK__MAC_OS_X_VERSION_IS_EARLIER_THAN_10_(6))
 
 #   define PP_RUNTIME_CHECK__RUNTIME_SUPPORTS_RETINA_DISPLAY                            \
                 (_PP_RUNTIME_CHECK__MAC_OS_X_VERSION_IS_AT_LEAST_10_(7))
@@ -95,6 +82,8 @@
 #   define PP_RUNTIME_CHECK__RUNTIME_INTERCEPTS_INACTIVE_MENUITEM_KEY_EQUIVALENTS       (true)
 
 #   define PP_RUNTIME_CHECK__RUNTIME_REQUIRES_MANUAL_SETUP_OF_AUTOSAVE_FILE_EXTENSIONS  (false)
+
+#   define PP_RUNTIME_CHECK__DRAWING_TO_IMAGES_IS_FASTER_THAN_DRAWING_TO_BITMAPS        (true)
 
 #   define PP_RUNTIME_CHECK__RUNTIME_SUPPORTS_RETINA_DISPLAY                            (false)
 

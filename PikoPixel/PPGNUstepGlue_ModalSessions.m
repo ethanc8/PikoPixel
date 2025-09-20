@@ -1,7 +1,7 @@
 /*
     PPGNUstepGlue_ModalSessions.m
 
-    Copyright 2014-2018 Josh Freeman
+    Copyright 2014-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for GNUstep.
@@ -30,6 +30,12 @@
 // logic), and add additonal logic to keep panels hidden during non-sheet modal sessions
 // - Screencasting implementation currently misses events during modal sessions, so manually
 // hide the screencasting popup when a modal session begins
+// - GNUstep doesn't prevent the window manager from bringing a different document window to
+// the front if a user clicks on it during a modal session, however the new frontmost window
+// won't respond to further user interaction because the app's still in a modal runloop, so
+// signal to the user that non-main windows are currently non-interactive by overlaying a
+// 'greyed-out' pattern over them
+
 
 #ifdef GNUSTEP
 
@@ -38,17 +44,37 @@
 #import "PPAppBootUtilities.h"
 #import "PPApplication.h"
 #import "PPPanelsController.h"
+#import "PPDocument.h"
 #import "PPDocumentWindow.h"
+#import "PPDocumentWindowController.h"
 #import "PPScreencastController.h"
 #import "PPGNUstepGlueUtilities.h"
+#import "PPCanvasView.h"
+#import "NSColor_PPUtilities.h"
+#import "NSBitmapImageRep_PPUtilities.h"
+#import "NSImage_PPUtilities.h"
 
 
 #define kMinTimeIntervalToAllowNewDocumentAfterModalSessionEnds     (0.5)
 
+// kInactiveCanvasOverlayColor: the pattern color drawn on top of non-main canvas views during
+// a modal session; GNUstep's NSRectFill() - used when generating PikoPixel's pattern colors -
+// doesn't handle transparent colors correctly (doesn't use NSCompositeCopy mode), so in order
+// to make a partially-transparent pattern color, need to first make an opaque version with
+// non-transparent colors, then manually dissolve the pattern's bitmap to the correct opacity
+// (using local utility method, ppGSGlue_PatternColorDissolvedToOpacity:)
+#define kInactiveCanvasOverlayColor                                                 \
+            [[NSColor ppDiagonalCheckerboardPatternColorWithBoxDimension: 4         \
+                        color1: [NSColor ppSRGBColorWithWhite: 0.333 alpha: 1.0]    \
+                        color2: [NSColor ppSRGBColorWithWhite: 0.0 alpha: 1.0]]     \
+                ppGSGlue_PatternColorDissolvedToOpacity: 0.6]
+
 
 static int gModalSessionCount = 0;
 static NSTimeInterval gLastModalSessionEndTime = 0;
-static bool gDisallowManualPostingOfSheetNotifications = NO, gScreencastingIsEnabled = NO;
+static PPCanvasView *gMainCanvasViewDuringModalSession = nil;
+static bool gDisallowManualPostingOfSheetNotifications = NO, gScreencastingIsEnabled = NO,
+            gCanvasViewDrawRectPatchIsInstalled = NO;
 
 
 static inline NSSet *DisallowedModalActionNamesSet(void)
@@ -59,9 +85,20 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
                                     @"editHotkeySettings:", nil];
 }
 
+static void ToggleModalSessionCanvasViewDrawRectPatch(void);
+static void RedrawAllCanvasViews(void);
+static PPCanvasView *CurrentMainWindowCanvasView(void);
 
-@interface PPApplication (PPGNUstepGlue_ModalSessionsUtilities)
 
+@interface NSColor (PPGNUstepGlue_ModalSessionsUtilities)
+
+- (NSColor *) ppGSGlue_PatternColorDissolvedToOpacity: (float) opacity;
+
+@end
+
+@interface NSApplication (PPGNUstepGlue_ModalSessionsUtilities)
+
+- (void) ppGSGlue_IncrementModalSessionCount;
 - (void) ppGSGlue_DecrementModalSessionCount;
 
 @end
@@ -138,7 +175,7 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
     NSWindow *notifyingWindow = nil;
     bool shouldSendSheetNotifications;
 
-    gModalSessionCount++;
+    [self ppGSGlue_IncrementModalSessionCount];
 
 #if PP_OPTIONAL__BUILD_WITH_SCREENCASTING
 
@@ -175,16 +212,11 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
                                     object: notifyingWindow];
     }
 
-    gModalSessionCount--;
+    [self ppGSGlue_DecrementModalSessionCount];
 
     gLastModalSessionEndTime = [NSDate timeIntervalSinceReferenceDate];
 
     return returnValue;
-}
-
-- (void) ppGSGlue_DecrementModalSessionCount
-{
-    gModalSessionCount--;
 }
 
 @end
@@ -226,7 +258,7 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
         return;
     }
 
-    gModalSessionCount++;
+    [NSApp ppGSGlue_IncrementModalSessionCount];
 
     [self ppGSPatch_NewDocument: sender];
 
@@ -272,6 +304,184 @@ static inline NSSet *DisallowedModalActionNamesSet(void)
 @end
 
 #endif  // PP_OPTIONAL__BUILD_WITH_SCREENCASTING
+
+@implementation NSColor (PPGNUstepGlue_ModalSessionsUtilities)
+
+- (NSColor *) ppGSGlue_PatternColorDissolvedToOpacity: (float) opacity
+{
+    NSImage *patternImage, *dissolvedPatternImage;
+    NSColor *dissolvedPatternColor;
+
+    if (opacity >= 1.0)
+    {
+        return self;
+    }
+    else if (opacity <= 0.0)
+    {
+        return [NSColor clearColor];
+    }
+
+    patternImage = [self patternImage];
+
+    if (!patternImage)
+        goto ERROR;
+
+    dissolvedPatternImage =
+        [NSImage ppImageWithBitmap:
+                        [[patternImage ppBitmap] ppImageBitmapDissolvedToOpacity: opacity]];
+
+    if (!dissolvedPatternImage)
+        goto ERROR;
+
+    dissolvedPatternColor = [NSColor colorWithPatternImage: dissolvedPatternImage];
+
+    if (!dissolvedPatternColor)
+        goto ERROR;
+
+    return dissolvedPatternColor;
+
+ERROR:
+    return [NSColor clearColor];
+}
+
+@end
+
+@implementation NSApplication (PPGNUstepGlue_ModalSessionsUtilities)
+
+- (void) ppGSGlue_IncrementModalSessionCount
+{
+    gModalSessionCount++;
+
+    if (gModalSessionCount == 1)
+    {
+        gMainCanvasViewDuringModalSession = CurrentMainWindowCanvasView();
+
+        if (!gCanvasViewDrawRectPatchIsInstalled)
+        {
+            ToggleModalSessionCanvasViewDrawRectPatch();
+            gCanvasViewDrawRectPatchIsInstalled = YES;
+        }
+    }
+    else if (gModalSessionCount > 1)
+    {
+        // when creating a new image, the new document window doesn't become main until
+        // gModalSessionCount > 1, so need to check whether the main canvas view has changed
+        PPCanvasView *currentMainCanvasView = CurrentMainWindowCanvasView();
+
+        if (gMainCanvasViewDuringModalSession != currentMainCanvasView)
+        {
+            PPCanvasView *lastMainCanvasView = gMainCanvasViewDuringModalSession;
+
+            gMainCanvasViewDuringModalSession = currentMainCanvasView;
+
+            [lastMainCanvasView setNeedsDisplay: YES];
+            [lastMainCanvasView displayIfNeeded];
+
+            [gMainCanvasViewDuringModalSession setNeedsDisplay: YES];
+            [gMainCanvasViewDuringModalSession displayIfNeeded];
+        }
+    }
+}
+
+- (void) ppGSGlue_DecrementModalSessionCount
+{
+    gModalSessionCount--;
+
+    if (gModalSessionCount <= 0)
+    {
+        gMainCanvasViewDuringModalSession = nil;
+
+        if (gCanvasViewDrawRectPatchIsInstalled)
+        {
+            ToggleModalSessionCanvasViewDrawRectPatch();
+            gCanvasViewDrawRectPatchIsInstalled = NO;
+        }
+    }
+}
+
+@end
+
+@implementation PPCanvasView (PPGNUstepGlue_ModalSessionsTemporaryPatch)
+
+// temporary patch for -[PPCanvasView drawRect:], installed during a modal session to draw a
+// 'disabled' pattern over non-main canvas views - GNUstep can't prevent the window manager
+// from bringing other document windows to the front during a modal session (though they won't
+// respond to user interaction while the app's in a modal runloop), so the disabled pattern
+// signals to the user that non-main windows aren't currently interactive
+
+- (void) ppGSPatch_ModalSessions_DrawRect: (NSRect) rect
+{
+    static NSColor *inactiveCanvasOverlayColor = nil;
+
+    if (!inactiveCanvasOverlayColor)
+    {
+        inactiveCanvasOverlayColor = [kInactiveCanvasOverlayColor retain];
+    }
+
+    [self ppGSPatch_ModalSessions_DrawRect: rect];
+
+    if ((gModalSessionCount > 0) && (self != gMainCanvasViewDuringModalSession))
+    {
+        [inactiveCanvasOverlayColor set];
+        [[NSBezierPath bezierPathWithRect: rect] fill];
+    }
+}
+
+@end
+
+static void ToggleModalSessionCanvasViewDrawRectPatch(void)
+{
+    macroSwizzleInstanceMethod(PPCanvasView, drawRect:, ppGSPatch_ModalSessions_DrawRect:);
+
+    // force all canvas views to redraw after toggling patch
+    RedrawAllCanvasViews();
+}
+
+static void RedrawAllCanvasViews(void)
+{
+    static Class PPDocumentClass = nil;
+    NSEnumerator *documentEnumerator;
+    PPDocument *ppDocument;
+    PPCanvasView *canvasView;
+
+    if (!PPDocumentClass)
+    {
+        PPDocumentClass = [PPDocument class];
+    }
+
+    documentEnumerator =
+                [[[NSDocumentController sharedDocumentController] documents] objectEnumerator];
+
+    while (ppDocument = (PPDocument *) [documentEnumerator nextObject])
+    {
+        if ([ppDocument isMemberOfClass: PPDocumentClass])
+        {
+            canvasView = [[ppDocument ppDocumentWindowController] canvasView];
+            [canvasView setNeedsDisplay: YES];
+            [canvasView displayIfNeeded];
+        }
+    }
+}
+
+static PPCanvasView *CurrentMainWindowCanvasView(void)
+{
+    static Class PPDocumentWindowControllerClass = nil;
+    PPDocumentWindowController *ppDocumentWindowController;
+
+    if (!PPDocumentWindowControllerClass)
+    {
+        PPDocumentWindowControllerClass = [PPDocumentWindowController class];
+    }
+
+    ppDocumentWindowController = [[NSApp mainWindow] windowController];
+
+    if (![ppDocumentWindowController isMemberOfClass: PPDocumentWindowControllerClass])
+    {
+        return nil;
+    }
+
+    return [ppDocumentWindowController canvasView];
+}
 
 #endif  // GNUSTEP
 

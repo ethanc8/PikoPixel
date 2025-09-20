@@ -1,7 +1,7 @@
 /*
     PPMoveTool.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -117,8 +117,16 @@
 
 - (NSCursor *) cursorForModifierKeyFlags: (unsigned) modifierKeyFlags
 {
-    return (modifierKeyFlags & kModifierKeyMask_MoveSelectionOutlineOnly) ?
-                [NSCursor ppMoveSelectionOutlineToolCursor] : [NSCursor ppMoveToolCursor];
+    PPMoveOperationType moveType;
+
+    moveType = PPToolUtils_InteractiveMoveTypeForModifierKeyFlags(modifierKeyFlags);
+
+    if (moveType == kPPMoveOperationType_SelectionOutlineOnly)
+    {
+        return [NSCursor ppMoveSelectionOutlineToolCursor];
+    }
+
+    return [NSCursor ppMoveToolCursor];
 }
 
 - (unsigned) toolAttributeFlags

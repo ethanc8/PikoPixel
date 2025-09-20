@@ -1,7 +1,7 @@
 /*
     PPLayersPanelController.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -45,10 +45,11 @@
     NSTrackingRectTag _panelContentViewTrackingRectTag;
 
     NSImage *_cachedLayerThumbnailImages[kMaxLayersPerDocument];
-    NSImage *_layerThumbnailBackgroundImage;
+    NSBitmapImageRep *_layerThumbnailBackgroundBitmap;
     NSSize _layerThumbnailMaxSize;
     NSRect _layerThumbnailSourceRect;
     NSRect _layerThumbnailDestinationRect;
+    NSImageInterpolation _layerThumbnailInterpolation;
     int _numCachedLayerThumbnails;
 
     NSMutableDictionary *_cachedDisabledLayerNameAttrStringsDict;

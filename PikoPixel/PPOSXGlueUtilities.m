@@ -1,7 +1,7 @@
 /*
     PPOSXGlueUtilities.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X.
@@ -36,6 +36,16 @@
 {
 }
 @end
+
+#if !PP_SDK_HAS_BACKINGSCALEFACTOR_METHODS
+
+@interface NSScreen (BackingScaleFactorMethodForLegacySDKs)
+
+- (CGFloat) backingScaleFactor;
+
+@end
+
+#endif
 
 
 static SEL *gStoredSelectors = NULL;
@@ -83,37 +93,32 @@ ERROR:
 
 static bool AnyScreenHasRetinaResolution(void)
 {
-    static CGFloat (*backingScaleIMP)(id, SEL) = NULL;
+    static bool needToCheckBackingScaleFactorSelector = YES,
+                backingScaleFactorSelectorIsSupported = NO;
     NSEnumerator *screenEnumerator;
     NSScreen *screen;
 
-    if (!backingScaleIMP
-        && [NSScreen instancesRespondToSelector: @selector(backingScaleFactor)])
+    if (needToCheckBackingScaleFactorSelector)
     {
-        backingScaleIMP =
-            (CGFloat (*)(id, SEL)) [NSScreen instanceMethodForSelector:
-                                                                @selector(backingScaleFactor)];
+        backingScaleFactorSelectorIsSupported =
+            ([NSScreen instancesRespondToSelector: @selector(backingScaleFactor)]) ? YES : NO;
+
+        needToCheckBackingScaleFactorSelector = NO;
     }
 
-    if (!backingScaleIMP)
-        goto ERROR;
+    if (!backingScaleFactorSelectorIsSupported)
+        return NO;
 
     screenEnumerator = [[NSScreen screens] objectEnumerator];
 
-    if (!screenEnumerator)
-        goto ERROR;
-
     while (screen = [screenEnumerator nextObject])
     {
-        if (backingScaleIMP(screen, @selector(backingScaleFactor)) > 1.0f)
+        if ([screen backingScaleFactor] > 1.0f)
         {
             return YES;
         }
     }
 
-    return NO;
-
-ERROR:
     return NO;
 }
 

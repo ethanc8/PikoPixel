@@ -1,7 +1,7 @@
 /*
     PPGNUstepGlue_ModifierKeys.m
 
-    Copyright 2014-2018 Josh Freeman
+    Copyright 2014-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for GNUstep.
@@ -30,6 +30,22 @@
 #import "PPGNUstepGlueUtilities.h"
 #import "PPToolModifierTipsText.h"
 #import "PPGNUstepUserDefaults.h"
+
+
+// some desktop environments intercept the Super key when it's pressed by itself - the key
+// isn't passed to the application until another modifier key's also pressed, so the key name
+// strings on the Tool Modifier Tips panel that are just "Super" need to be renamed to a chord
+// of modifiers ("Super + Alt", except "Match Anywhere" should be "Cntrl + Super"); to be safe,
+// unless the window manager's known to be associated with a DE that *doesn't* intercept Super
+// (Plasma, LXDE, Xfce, WindowMaker), assume the key names should be renamed as chords
+#define kWindowManagersWhereSuperKeyMayNeedChording             \
+                ~(kPPGSWindowManagerTypeMask_KWin               \
+                    | kPPGSWindowManagerTypeMask_Openbox        \
+                    | kPPGSWindowManagerTypeMask_Xfwm           \
+                    | kPPGSWindowManagerTypeMask_WindowMaker)
+
+
+static bool gShouldRenameToolModifierKeysWithChordForSuper = YES;
 
 
 static NSUInteger RemappedModifierKeyMaskForMenuItemAction(SEL menuItemAction);
@@ -77,6 +93,9 @@ static void RemapMainMenuModifierKeys(void);
     RemapMainMenuModifierKeys();
 
     [self ppGSGlue_ModifierKeys_InstallPatches];
+
+    gShouldRenameToolModifierKeysWithChordForSuper =
+        PPGSGlueUtils_WindowManagerMatchesTypeMask(kWindowManagersWhereSuperKeyMayNeedChording);
 }
 
 + (void) load
@@ -289,6 +308,8 @@ static inline NSUInteger RemappedModifierKeyMaskForMask(NSUInteger modifierKeyMa
 
 #define kModifiersDictKey_Modifiers_ModifierStringDicts         @"ModifierStringDicts"
 #define kModifiersDictKey_ModifierStrings_KeyNames              @"KeyNames"
+#define kModifiersDictKey_ModifierStrings_Description           @"Description"
+
 
 static NSArray *RenamedToolModifierTipsTextModifierDictsArrayForArray(NSArray *modifierDicts)
 {
@@ -349,6 +370,25 @@ static NSArray *RenamedToolModifierTipsTextModifierDictsArrayForArray(NSArray *m
             renamedKeyNames = [renamedKeyNames stringByReplacingOccurrencesOfString: @"Command"
                                                 withString: @"Super"];
 
+            if (gShouldRenameToolModifierKeysWithChordForSuper
+                && [renamedKeyNames isEqualToString: @"Super"])
+            {
+                // by default, rename "Super" to "Super + Alt", except for "Match Anywhere",
+                // where using Alt interferes with Magic Wand's "Subtract from Selection", so
+                // use "Ctrl + Super" instead
+
+                if ([[modifierStringsDict
+                                objectForKey: kModifiersDictKey_ModifierStrings_Description]
+                        isEqualToString: @"Match Anywhere"])
+                {
+                    renamedKeyNames = @"Ctrl + Super";
+                }
+                else
+                {
+                    renamedKeyNames = @"Super + Alt";
+                }
+            }
+
             [renamedModifierStringsDict setObject: renamedKeyNames
                                         forKey: kModifiersDictKey_ModifierStrings_KeyNames];
 
@@ -370,6 +410,25 @@ ERROR:
 static NSDictionary *MenuItemSelectorNameToRemappedModifierKeysMaskDict(void)
 {
     return [NSDictionary dictionaryWithObjectsAndKeys:
+                        // Nudge Selection > Left: Super+Shift+Left -> Alt+Shift+Left
+                                [NSNumber numberWithUnsignedInteger:
+                                     NSAlternateKeyMask | NSShiftKeyMask],
+                        @"nudgeSelectionOutlineLeft:",
+
+                        // Nudge Selection > Right: Super+Shift+Right -> Alt+Shift+Right
+                                [NSNumber numberWithUnsignedInteger:
+                                     NSAlternateKeyMask | NSShiftKeyMask],
+                        @"nudgeSelectionOutlineRight:",
+
+                        // Nudge Selection > Up: Super+Shift+Up -> Alt+Shift+Up
+                                [NSNumber numberWithUnsignedInteger:
+                                     NSAlternateKeyMask | NSShiftKeyMask],
+                        @"nudgeSelectionOutlineUp:",
+
+                        // Nudge Selection > Down: Super+Shift+Down -> Alt+Shift+Down
+                                [NSNumber numberWithUnsignedInteger:
+                                     NSAlternateKeyMask | NSShiftKeyMask],
+                        @"nudgeSelectionOutlineDown:",
 
                         // Erase Selected Pixels: Ctrl+Alt+L -> Alt+L
                                 [NSNumber numberWithUnsignedInteger: NSAlternateKeyMask],

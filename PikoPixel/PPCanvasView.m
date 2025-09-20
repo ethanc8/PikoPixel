@@ -1,7 +1,7 @@
 /*
     PPCanvasView.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -38,6 +38,7 @@
 #import "PPPopupPanelsController.h"
 #import "NSWindow_PPUtilities.h"
 #import "NSEvent_PPUtilities.h"
+#import "PPSRGBUtilities.h"
 
 
 typedef enum
@@ -52,7 +53,8 @@ typedef enum
 #define kTimeDelayForImageSmoothingRefreshAfterScrollingEnds        (0.25f)
 
 
-static bool gRuntimeRoundsOffSubpixelMouseCoordinates = NO;
+static bool gRuntimeRoundsOffSubpixelMouseCoordinates = NO,
+            gShouldDrawDirectlyToZoomedVisibleBackgroundImage = NO;
 
 
 @interface PPCanvasView (PrivateMethods)
@@ -85,8 +87,6 @@ static bool gRuntimeRoundsOffSubpixelMouseCoordinates = NO;
 - (void) updateVisibleCanvasInRect: (NSRect) canvasUpdateRect;
 - (void) recacheZoomedVisibleCanvasImageInBounds: (NSRect) bounds;
 - (void) updateVisibleBackground;
-- (void) lockFocusOnZoomedVisibleBackgroundImage;
-- (void) unlockFocusOnZoomedVisibleBackgroundImage;
 
 - (void) setupMouseTracking;
 
@@ -104,8 +104,10 @@ static bool gRuntimeRoundsOffSubpixelMouseCoordinates = NO;
 + (void) load
 {
     gRuntimeRoundsOffSubpixelMouseCoordinates =
-        (PP_RUNTIME_CHECK__RUNTIME_ROUNDS_OFF_SUBPIXEL_MOUSE_COORDINATES) ?
-            YES : NO;
+        (PP_RUNTIME_CHECK__RUNTIME_ROUNDS_OFF_SUBPIXEL_MOUSE_COORDINATES) ? YES : NO;
+
+    gShouldDrawDirectlyToZoomedVisibleBackgroundImage =
+        (PP_RUNTIME_CHECK__DRAWING_TO_IMAGES_IS_FASTER_THAN_DRAWING_TO_BITMAPS) ? YES : NO;
 }
 
 + (void) initialize
@@ -122,12 +124,6 @@ static bool gRuntimeRoundsOffSubpixelMouseCoordinates = NO;
     [self initializeMagnifierToolOverlay];
     [self initializeColorRampToolOverlay];
     [self initializeMatchToolToleranceIndicator];
-
-#if PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
-
-    [self initializeRetinaDrawing];
-
-#endif  // PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 }
 
 - (id) initWithFrame: (NSRect) frame
@@ -168,6 +164,7 @@ ERROR:
     [_zoomedVisibleCanvasBitmap release];
     [_zoomedVisibleCanvasImage release];
 
+    [_zoomedVisibleBackgroundBitmap release];
     [_zoomedVisibleBackgroundImage release];
 
     [_backgroundImage release];
@@ -175,7 +172,7 @@ ERROR:
 
 #if PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
-    [self destroyRetinaDrawingBuffers];
+    [self destroyRetinaDrawingMembers];
 
 #endif  // PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
@@ -616,12 +613,20 @@ ERROR:
 
 - (void) viewDidMoveToWindow
 {
+    [super viewDidMoveToWindow];
+
+    [[self window] ppSetSRGBColorSpace];
+
     [self addAsObserverForNSWindowNotifications];
 }
 
 - (void) viewDidMoveToSuperview
 {
-    NSClipView *enclosingClipView = [self enclosingClipView];
+    NSClipView *enclosingClipView;
+
+    [super viewDidMoveToSuperview];
+
+    enclosingClipView = [self enclosingClipView];
 
     [self updateFrameForEnclosingClipView: enclosingClipView];
 
@@ -666,6 +671,8 @@ ERROR:
     }
 
 #endif  // PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
+
+    [[NSGraphicsContext currentContext] setImageInterpolation: NSImageInterpolationNone];
 
     sourceRect.origin = NSMakePoint(rect.origin.x - _offsetZoomedVisibleCanvasBounds.origin.x,
                                     rect.origin.y - _offsetZoomedVisibleCanvasBounds.origin.y);
@@ -1188,14 +1195,28 @@ ERROR:
     _zoomedVisibleCanvasImage =
                 [[NSImage ppImageWithBitmap: _zoomedVisibleCanvasBitmap] retain];
 
-    [_zoomedVisibleBackgroundImage release];
-    _zoomedVisibleBackgroundImage = [[NSImage alloc] initWithSize: _zoomedVisibleImagesSize];
+    if (gShouldDrawDirectlyToZoomedVisibleBackgroundImage)
+    {
+        [_zoomedVisibleBackgroundImage release];
+        _zoomedVisibleBackgroundImage = [[NSImage alloc] initWithSize: _zoomedVisibleImagesSize];
+    }
+    else
+    {
+        [_zoomedVisibleBackgroundBitmap release];
+        _zoomedVisibleBackgroundBitmap =
+                    [[NSBitmapImageRep ppImageBitmapOfSize: _zoomedVisibleImagesSize] retain];
+
+        [_zoomedVisibleBackgroundImage release];
+        _zoomedVisibleBackgroundImage =
+                    [[NSImage ppImageWithBitmap: _zoomedVisibleBackgroundBitmap] retain];
+    }
+
 
 #if PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
     if (_currentDisplayIsRetina)
     {
-        [self setupRetinaDrawingBuffersForResizedView];
+        [self setupRetinaDrawingForResizedView];
     }
 
 #endif  // PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
@@ -1275,7 +1296,14 @@ ERROR:
 {
     NSImageInterpolation imageInterpolation;
 
-    [self lockFocusOnZoomedVisibleBackgroundImage];
+    if (gShouldDrawDirectlyToZoomedVisibleBackgroundImage)
+    {
+        [_zoomedVisibleBackgroundImage lockFocus];
+    }
+    else
+    {
+        [_zoomedVisibleBackgroundBitmap ppSetAsCurrentGraphicsContext];
+    }
 
     [[NSGraphicsContext currentContext] setPatternPhase:
                                             NSMakePoint(-_zoomedVisibleCanvasBounds.origin.x,
@@ -1313,21 +1341,17 @@ ERROR:
                             fraction: 1.0f];
     }
 
-    [self unlockFocusOnZoomedVisibleBackgroundImage];
+    if (gShouldDrawDirectlyToZoomedVisibleBackgroundImage)
+    {
+        [_zoomedVisibleBackgroundImage unlockFocus];
+    }
+    else
+    {
+        [_zoomedVisibleBackgroundBitmap ppRestoreGraphicsContext];
+        [_zoomedVisibleBackgroundImage recache];
+    }
 
     [self setNeedsDisplayInRect: _offsetZoomedVisibleCanvasBounds];
-}
-
-// lock/unlockFocusOnZoomedVisibleBackgroundImage methods are patch targets for RetinaDrawing
-
-- (void) lockFocusOnZoomedVisibleBackgroundImage
-{
-    [_zoomedVisibleBackgroundImage lockFocus];
-}
-
-- (void) unlockFocusOnZoomedVisibleBackgroundImage
-{
-    [_zoomedVisibleBackgroundImage unlockFocus];
 }
 
 - (void) setupMouseTracking

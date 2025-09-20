@@ -1,7 +1,7 @@
 /*
     PPLayerControlButtonImagesManager.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -30,6 +30,7 @@
 #import "PPCompositeThumbnail.h"
 #import "PPGeometry.h"
 #import "PPBackgroundPattern.h"
+#import "PPThumbnailUtilities.h"
 
 
 #define kLayerControlButtonImageViewsNibName            @"LayerControlButtonImageViews"
@@ -47,11 +48,13 @@
                                                             (NSNotification *) notification;
 - (void) handlePPDocumentNotification_ReloadedDocument: (NSNotification *) notification;
 
-- (void) setupThumbnailDrawRects;
+- (void) setupThumbnailDrawMembers;
 - (void) invalidateThumbnailsAndPostChangeNotifications;
 - (void) setupThumbnailBackgroundBitmap;
 - (void) updateEnabledLayersCompositeThumbnails;
 - (void) updateDrawLayerCompositeThumbnails;
+- (void) updateThumbnailBitmap: (NSBitmapImageRep *) thumbnailBitmap
+            withSourceImage: (NSImage *) sourceImage;
 
 @end
 
@@ -172,7 +175,7 @@ ERROR:
 
     if (_ppDocument)
     {
-        [self setupThumbnailDrawRects];
+        [self setupThumbnailDrawMembers];
 
         [self invalidateThumbnailsAndPostChangeNotifications];
 
@@ -316,20 +319,25 @@ ERROR:
 
 - (void) handlePPDocumentNotification_ReloadedDocument: (NSNotification *) notification
 {
-    [self setupThumbnailDrawRects];
+    [self setupThumbnailDrawMembers];
 
     [self invalidateThumbnailsAndPostChangeNotifications];
 }
 
 #pragma mark Private methods
 
-- (void) setupThumbnailDrawRects
+- (void) setupThumbnailDrawMembers
 {
     _thumbnailDrawSourceBounds = PPGeometry_OriginRectOfSize([_ppDocument canvasSize]);
 
     _thumbnailDrawDestinationBounds =
         PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(_thumbnailDrawSourceBounds.size,
                                                                 _thumbnailFramesize);
+
+    _thumbnailInterpolation =
+        PPThumbUtils_ImageInterpolationForSourceRectToDestinationRect(
+                                                                _thumbnailDrawSourceBounds,
+                                                                _thumbnailDrawDestinationBounds);
 }
 
 - (void) invalidateThumbnailsAndPostChangeNotifications
@@ -392,26 +400,8 @@ ERROR:
 
 - (void) updateEnabledLayersCompositeThumbnails
 {
-    NSImageInterpolation imageInterpolation;
-
-    imageInterpolation =
-        (_thumbnailDrawDestinationBounds.size.width >= _thumbnailDrawSourceBounds.size.width) ?
-            NSImageInterpolationNone : NSImageInterpolationLow;
-
-    [_enabledLayersThumbnailBitmap ppCopyFromBitmap: _thumbnailBackgroundBitmap
-                                    toPoint: NSZeroPoint];
-
-    [_enabledLayersThumbnailBitmap ppSetAsCurrentGraphicsContext];
-
-    [[NSGraphicsContext currentContext] setImageInterpolation: imageInterpolation];
-
-    [[_ppDocument mergedVisibleLayersThumbnailImage]
-                                                drawInRect: _thumbnailDrawDestinationBounds
-                                                fromRect: _thumbnailDrawSourceBounds
-                                                operation: NSCompositeSourceOver
-                                                fraction: 1.0f];
-
-    [_enabledLayersThumbnailBitmap ppRestoreGraphicsContext];
+    [self updateThumbnailBitmap: _enabledLayersThumbnailBitmap
+            withSourceImage: [_ppDocument mergedVisibleLayersThumbnailImage]];
 
     [_displayModeEnabledLayersCompositeThumbnail
                                             setThumbnailBitmap: _enabledLayersThumbnailBitmap];
@@ -424,25 +414,8 @@ ERROR:
 
 - (void) updateDrawLayerCompositeThumbnails
 {
-    NSImageInterpolation imageInterpolation;
-
-    imageInterpolation =
-        (_thumbnailDrawDestinationBounds.size.width >= _thumbnailDrawSourceBounds.size.width) ?
-            NSImageInterpolationNone : NSImageInterpolationLow;
-
-    [_drawLayerThumbnailBitmap ppCopyFromBitmap: _thumbnailBackgroundBitmap
-                                toPoint: NSZeroPoint];
-
-    [_drawLayerThumbnailBitmap ppSetAsCurrentGraphicsContext];
-
-    [[NSGraphicsContext currentContext] setImageInterpolation: imageInterpolation];
-
-    [[_ppDocument drawingLayerThumbnailImage] drawInRect: _thumbnailDrawDestinationBounds
-                                                fromRect: _thumbnailDrawSourceBounds
-                                                operation: NSCompositeSourceOver
-                                                fraction: 1.0f];
-
-    [_drawLayerThumbnailBitmap ppRestoreGraphicsContext];
+    [self updateThumbnailBitmap: _drawLayerThumbnailBitmap
+            withSourceImage: [_ppDocument drawingLayerThumbnailImage]];
 
     [_displayModeDrawLayerCompositeThumbnail setThumbnailBitmap: _drawLayerThumbnailBitmap];
 
@@ -450,6 +423,23 @@ ERROR:
                                             setThumbnailBitmap: _drawLayerThumbnailBitmap];
 
     _drawLayerThumbnailsAreDirty = NO;
+}
+
+- (void) updateThumbnailBitmap: (NSBitmapImageRep *) thumbnailBitmap
+            withSourceImage: (NSImage *) sourceImage
+{
+    [thumbnailBitmap ppCopyFromBitmap: _thumbnailBackgroundBitmap toPoint: NSZeroPoint];
+
+    [thumbnailBitmap ppSetAsCurrentGraphicsContext];
+
+    [[NSGraphicsContext currentContext] setImageInterpolation: _thumbnailInterpolation];
+
+    [sourceImage drawInRect: _thumbnailDrawDestinationBounds
+                fromRect: _thumbnailDrawSourceBounds
+                operation: NSCompositeSourceOver
+                fraction: 1.0];
+
+    [thumbnailBitmap ppRestoreGraphicsContext];
 }
 
 @end

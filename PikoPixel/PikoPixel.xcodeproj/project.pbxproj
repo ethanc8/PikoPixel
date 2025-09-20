@@ -17,6 +17,7 @@
 		031DAFB21E772A25006D2758 /* PPToolButtonMatrix.m in Sources */ = {isa = PBXBuildFile; fileRef = 031DAFB11E772A25006D2758 /* PPToolButtonMatrix.m */; };
 		031EC10513CE551800582645 /* PPThumbnailImageView.m in Sources */ = {isa = PBXBuildFile; fileRef = 031EC10413CE551800582645 /* PPThumbnailImageView.m */; };
 		031EC2C313CFFF5500582645 /* PPDocumentWindowController_Notifications.m in Sources */ = {isa = PBXBuildFile; fileRef = 031EC2C213CFFF5500582645 /* PPDocumentWindowController_Notifications.m */; };
+		031FCB74251AF171006EF3B3 /* PPOSXGlue_NavigatorSliderVisibility.m in Sources */ = {isa = PBXBuildFile; fileRef = 031FCB73251AF171006EF3B3 /* PPOSXGlue_NavigatorSliderVisibility.m */; };
 		0324E1C2157336C5006D12BC /* PPDocument_NotificationOverrides.m in Sources */ = {isa = PBXBuildFile; fileRef = 0324E1C1157336C5006D12BC /* PPDocument_NotificationOverrides.m */; };
 		0325B9A41595D1D7006472D9 /* wand_button.png in Resources */ = {isa = PBXBuildFile; fileRef = 0325B98C1595D1D7006472D9 /* wand_button.png */; };
 		0325B9A61595D1D7006472D9 /* eyedropper_button.png in Resources */ = {isa = PBXBuildFile; fileRef = 0325B98E1595D1D7006472D9 /* eyedropper_button.png */; };
@@ -61,6 +62,7 @@
 		0329D55E12DBA08D0073FF2E /* PPDocumentWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0329D55D12DBA08D0073FF2E /* PPDocumentWindowController.m */; };
 		032E7DC41AF0867D0097C0D7 /* NSObject_PPUtilities_MethodSwizzling.m in Sources */ = {isa = PBXBuildFile; fileRef = 032E7DC31AF0867D0097C0D7 /* NSObject_PPUtilities_MethodSwizzling.m */; };
 		032FC8FE17D181E1004EC4E3 /* NSDocument_PPUtilities.m in Sources */ = {isa = PBXBuildFile; fileRef = 032FC8FD17D181E1004EC4E3 /* NSDocument_PPUtilities.m */; };
+		0331D79025192FCE003EFA1C /* PPThumbnailUtilities.m in Sources */ = {isa = PBXBuildFile; fileRef = 0331D78F25192FCE003EFA1C /* PPThumbnailUtilities.m */; };
 		0332D8AB19F6070100CB3213 /* NSBitmapImageRep_PPUtilities_PatternBitmaps.m in Sources */ = {isa = PBXBuildFile; fileRef = 0332D8AA19F6070100CB3213 /* NSBitmapImageRep_PPUtilities_PatternBitmaps.m */; };
 		0332D95C19FAF3E900CB3213 /* NSColor_PPUtilities_PatternColors.m in Sources */ = {isa = PBXBuildFile; fileRef = 0332D95B19FAF3E900CB3213 /* NSColor_PPUtilities_PatternColors.m */; };
 		033346C41574E2AE008EE9D1 /* PPDocumentLayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 033346C31574E2AE008EE9D1 /* PPDocumentLayer.m */; };
@@ -337,6 +339,7 @@
 		031EC10413CE551800582645 /* PPThumbnailImageView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPThumbnailImageView.m; sourceTree = "<group>"; };
 		031EC2C113CFFF5500582645 /* PPDocumentWindowController_Notifications.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPDocumentWindowController_Notifications.h; sourceTree = "<group>"; };
 		031EC2C213CFFF5500582645 /* PPDocumentWindowController_Notifications.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPDocumentWindowController_Notifications.m; sourceTree = "<group>"; };
+		031FCB73251AF171006EF3B3 /* PPOSXGlue_NavigatorSliderVisibility.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPOSXGlue_NavigatorSliderVisibility.m; sourceTree = "<group>"; };
 		0324E1C1157336C5006D12BC /* PPDocument_NotificationOverrides.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPDocument_NotificationOverrides.m; sourceTree = "<group>"; };
 		0325B98C1595D1D7006472D9 /* wand_button.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = wand_button.png; path = images/tools/wand_button.png; sourceTree = "<group>"; };
 		0325B98E1595D1D7006472D9 /* eyedropper_button.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = eyedropper_button.png; path = images/tools/eyedropper_button.png; sourceTree = "<group>"; };
@@ -384,6 +387,8 @@
 		032E7DC31AF0867D0097C0D7 /* NSObject_PPUtilities_MethodSwizzling.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSObject_PPUtilities_MethodSwizzling.m; sourceTree = "<group>"; };
 		032FC8FC17D181E1004EC4E3 /* NSDocument_PPUtilities.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = NSDocument_PPUtilities.h; sourceTree = "<group>"; };
 		032FC8FD17D181E1004EC4E3 /* NSDocument_PPUtilities.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSDocument_PPUtilities.m; sourceTree = "<group>"; };
+		0331D72D2517D6B2003EFA1C /* PPThumbnailUtilities.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPThumbnailUtilities.h; sourceTree = "<group>"; };
+		0331D78F25192FCE003EFA1C /* PPThumbnailUtilities.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PPThumbnailUtilities.m; sourceTree = "<group>"; };
 		0332D8AA19F6070100CB3213 /* NSBitmapImageRep_PPUtilities_PatternBitmaps.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSBitmapImageRep_PPUtilities_PatternBitmaps.m; sourceTree = "<group>"; };
 		0332D95B19FAF3E900CB3213 /* NSColor_PPUtilities_PatternColors.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = NSColor_PPUtilities_PatternColors.m; sourceTree = "<group>"; };
 		033346C21574E2AE008EE9D1 /* PPDocumentLayer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PPDocumentLayer.h; sourceTree = "<group>"; };
@@ -1123,6 +1128,7 @@
 			isa = PBXGroup;
 			children = (
 				0346D35F1A114A4500C17251 /* PPOSXGlue_KeyUpDuringControlTracking.m */,
+				031FCB73251AF171006EF3B3 /* PPOSXGlue_NavigatorSliderVisibility.m */,
 				037CB6A91D690F8300B51DA0 /* PPOSXGlue_PatternPhaseGlitches.m */,
 				0377183D1EB31E8400556F9A /* PPOSXGlue_PreserveDrawColorDuringAboutPanel.m */,
 				033DBDED1D76976F0087D27C /* PPOSXGlue_RetinaDrawingArtifacts.m */,
@@ -1787,6 +1793,8 @@
 				0399D19E1DA1E58100C1DBF1 /* PPSRGBUtilities.m */,
 				037A7AE917B56046002D56F6 /* PPTextAttributesDicts.h */,
 				037A7AEA17B56046002D56F6 /* PPTextAttributesDicts.m */,
+				0331D72D2517D6B2003EFA1C /* PPThumbnailUtilities.h */,
+				0331D78F25192FCE003EFA1C /* PPThumbnailUtilities.m */,
 				03A90B75156AD363008C5B1E /* PPUserFolderPaths.h */,
 				03A90B76156AD363008C5B1E /* PPUserFolderPaths.m */,
 				037CB6AD1D69100400B51DA0 /* OS X Glue */,
@@ -2190,6 +2198,8 @@
 				033626B81E5BEA5600BA5807 /* PPCanvasView_ColorRampToolOverlay.m in Sources */,
 				031DAFB21E772A25006D2758 /* PPToolButtonMatrix.m in Sources */,
 				0377183E1EB31E8400556F9A /* PPOSXGlue_PreserveDrawColorDuringAboutPanel.m in Sources */,
+				0331D79025192FCE003EFA1C /* PPThumbnailUtilities.m in Sources */,
+				031FCB74251AF171006EF3B3 /* PPOSXGlue_NavigatorSliderVisibility.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

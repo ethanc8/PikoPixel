@@ -1,7 +1,7 @@
 /*
     PPCanvasView_RetinaDrawing.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -26,111 +26,73 @@
 
 #if PP_DEPLOYMENT_TARGET_SUPPORTS_RETINA_DISPLAY
 
-#import "NSObject_PPUtilities.h"
 #import "NSBitmapImageRep_PPUtilities.h"
-#import "NSImage_PPUtilities.h"
 #import "PPGeometry.h"
-
-
-static NSInvocation *gBackingScaleFactorInvocation = nil;
-static bool gRetinaDrawingPatchesAreInstalled = NO;
 
 
 @interface PPCanvasView (RetinaDrawingPrivateMethods)
 
-- (void) setupRetinaDrawingBuffers;
+- (void) setupRetinaDisplayBuffer;
 - (bool) currentDisplayIsRetina;
-
-+ (void) installRetinaDrawingPatches;
-- (void) ppRetinaDrawingPatch_SetNeedsDisplayInRect: (NSRect) invalidRect;
-- (void) ppRetinaDrawingPatch_LockFocusOnZoomedVisibleBackgroundImage;
-- (void) ppRetinaDrawingPatch_UnlockFocusOnZoomedVisibleBackgroundImage;
 
 @end
 
+#if !PP_SDK_HAS_BACKINGSCALEFACTOR_METHODS
+
+@interface NSWindow (BackingScaleFactorMethodForLegacySDKs)
+
+- (CGFloat) backingScaleFactor;
+
+@end
+
+#endif // !PP_SDK_HAS_BACKINGSCALEFACTOR_METHODS
+
+#if !PP_SDK_HAS_NSIMAGEREP_DRAWINRECTFROMRECT_METHOD
+
+@interface NSImageRep (DrawInRectFromRectMethodForLegacySDKs)
+
+- (BOOL) drawInRect: (NSRect) dstSpacePortionRect
+            fromRect: (NSRect) srcSpacePortionRect
+            operation: (NSCompositingOperation) op
+            fraction: (CGFloat) requestedAlpha
+            respectFlipped: (BOOL) respectContextIsFlipped
+            hints: (NSDictionary *) hints;
+
+@end
+
+#endif // !PP_SDK_HAS_NSIMAGEREP_DRAWINRECTFROMRECT_METHOD
+
 @implementation PPCanvasView (RetinaDrawing)
-
-+ (void) initializeRetinaDrawing
-{
-    SEL backingScaleFactorSelector;
-    NSMethodSignature *backingScaleFactorMethodSignature;
-
-    // set up gBackingScaleFactorInvocation global
-
-    backingScaleFactorSelector = NSSelectorFromString(@"backingScaleFactor");
-
-    if (!backingScaleFactorSelector
-        || ![NSWindow instancesRespondToSelector: backingScaleFactorSelector])
-    {
-        return;
-    }
-
-    backingScaleFactorMethodSignature =
-        [NSWindow instanceMethodSignatureForSelector: backingScaleFactorSelector];
-
-    if (!backingScaleFactorMethodSignature)
-        return;
-
-    gBackingScaleFactorInvocation =
-        [[NSInvocation invocationWithMethodSignature: backingScaleFactorMethodSignature]
-                retain];
-
-    [gBackingScaleFactorInvocation setSelector: backingScaleFactorSelector];
-}
 
 - (void) setupRetinaDrawingForCurrentDisplay
 {
-    id oldRetinaBackgroundImageBuffer = _retinaBackgroundImageBuffer;
-
     _currentDisplayIsRetina = [self currentDisplayIsRetina];
 
     if (_currentDisplayIsRetina)
     {
-        if (!gRetinaDrawingPatchesAreInstalled)
-        {
-            [PPCanvasView installRetinaDrawingPatches];
-        }
-
-        [self setupRetinaDrawingBuffers];
+        [self setupRetinaDisplayBuffer];
     }
     else
     {
-        [self destroyRetinaDrawingBuffers];
-    }
-
-    if (_retinaBackgroundImageBuffer != oldRetinaBackgroundImageBuffer)
-    {
-        [self performSelector: @selector(updateVisibleBackground)];
+        [self destroyRetinaDrawingMembers];
     }
 }
 
-- (void) setupRetinaDrawingBuffersForResizedView;
+- (void) setupRetinaDrawingForResizedView;
 {
     if (!_currentDisplayIsRetina)
         return;
 
-    [self setupRetinaDrawingBuffers];
+    [self setupRetinaDisplayBuffer];
 }
 
-- (void) destroyRetinaDrawingBuffers
+- (void) destroyRetinaDrawingMembers
 {
-    if (_retinaDisplayBuffer)
-    {
-        [_retinaDisplayBuffer release];
-        _retinaDisplayBuffer = nil;
-    }
+    if (!_retinaDisplayBuffer)
+        return;
 
-    if (_retinaBackgroundImageBuffer)
-    {
-        if ([[_zoomedVisibleBackgroundImage representations]
-                                                containsObject: _retinaBackgroundImageBuffer])
-        {
-            [_zoomedVisibleBackgroundImage removeRepresentation: _retinaBackgroundImageBuffer];
-        }
-
-        [_retinaBackgroundImageBuffer release];
-        _retinaBackgroundImageBuffer = nil;
-    }
+    [_retinaDisplayBuffer release];
+    _retinaDisplayBuffer = nil;
 }
 
 - (void) beginDrawingToRetinaDisplayBufferInRect: (NSRect) rect
@@ -164,107 +126,44 @@ static bool gRetinaDrawingPatchesAreInstalled = NO;
                                                     _offsetZoomedVisibleCanvasBounds.origin);
     bufferRect.size = rect.size;
 
-    [[_retinaDisplayBuffer ppShallowDuplicateFromBounds: bufferRect] drawInRect: rect];
+    [_retinaDisplayBuffer drawInRect: rect
+                            fromRect: bufferRect
+                            operation: NSCompositeCopy
+                            fraction: 1.0
+                            respectFlipped: YES
+                            hints: nil];
 }
 
 #pragma mark Private methods
 
-- (void) setupRetinaDrawingBuffers
+- (void) setupRetinaDisplayBuffer
 {
-    if (_retinaBackgroundImageBuffer
-        && NSEqualSizes([_retinaBackgroundImageBuffer ppSizeInPixels], _zoomedVisibleImagesSize)
-        && [[_zoomedVisibleBackgroundImage representations]
-                                                containsObject: _retinaBackgroundImageBuffer])
-    {
-        return;
-    }
-
-    [self destroyRetinaDrawingBuffers];
+    [self destroyRetinaDrawingMembers];
 
     _retinaDisplayBuffer =
                     [[NSBitmapImageRep ppImageBitmapOfSize: _zoomedVisibleImagesSize] retain];
-
-    if (!_retinaDisplayBuffer)
-        goto ERROR;
-
-    _retinaBackgroundImageBuffer =
-                    [[NSBitmapImageRep ppImageBitmapOfSize: _zoomedVisibleImagesSize] retain];
-
-    if (!_retinaBackgroundImageBuffer)
-        goto ERROR;
-
-    [_zoomedVisibleBackgroundImage addRepresentation: _retinaBackgroundImageBuffer];
-
-    return;
-
-ERROR:
-    return;
 }
 
 - (bool) currentDisplayIsRetina
 {
-    NSWindow *parentWindow;
-    CGFloat backingScaleFactor;
+    static bool needToCheckBackingScaleFactorSelector = YES,
+                backingScaleFactorSelectorIsSupported = NO;
 
-    if (!gBackingScaleFactorInvocation)
+    if (needToCheckBackingScaleFactorSelector)
     {
-        return NO;
+        backingScaleFactorSelectorIsSupported =
+            ([NSWindow instancesRespondToSelector: @selector(backingScaleFactor)]) ? YES : NO;
+
+        needToCheckBackingScaleFactorSelector = NO;
     }
 
-    parentWindow = [self window];
-
-    if (!parentWindow)
-    {
-        return NO;
-    }
-
-    [gBackingScaleFactorInvocation invokeWithTarget: parentWindow];
-    [gBackingScaleFactorInvocation getReturnValue: &backingScaleFactor];
-
-    if (backingScaleFactor <= 1.0)
+    if (!backingScaleFactorSelectorIsSupported
+        || ([[self window] backingScaleFactor] <= 1.0))
     {
         return NO;
     }
 
     return YES;
-}
-
-+ (void) installRetinaDrawingPatches
-{
-    if (gRetinaDrawingPatchesAreInstalled)
-        return;
-
-    macroSwizzleInstanceMethod(self, lockFocusOnZoomedVisibleBackgroundImage,
-                                ppRetinaDrawingPatch_LockFocusOnZoomedVisibleBackgroundImage);
-
-    macroSwizzleInstanceMethod(self, unlockFocusOnZoomedVisibleBackgroundImage,
-                                ppRetinaDrawingPatch_UnlockFocusOnZoomedVisibleBackgroundImage);
-
-    gRetinaDrawingPatchesAreInstalled = YES;
-}
-
-- (void) ppRetinaDrawingPatch_LockFocusOnZoomedVisibleBackgroundImage
-{
-    if (!_retinaBackgroundImageBuffer)
-    {
-        [_zoomedVisibleBackgroundImage lockFocus];
-        return;
-    }
-
-    [_retinaBackgroundImageBuffer ppSetAsCurrentGraphicsContext];
-}
-
-- (void) ppRetinaDrawingPatch_UnlockFocusOnZoomedVisibleBackgroundImage
-{
-    if (!_retinaBackgroundImageBuffer)
-    {
-        [_zoomedVisibleBackgroundImage unlockFocus];
-        return;
-    }
-
-    [_retinaBackgroundImageBuffer ppRestoreGraphicsContext];
-
-    [_zoomedVisibleBackgroundImage recache];
 }
 
 @end

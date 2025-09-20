@@ -1,8 +1,9 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
-VERSION = 1.0BETA
 PACKAGE_NAME = PikoPixel
 APP_NAME = PikoPixel
+
+VERSION = 1.0BETA
 
 PikoPixel_APPLICATION_ICON = GNUstepAppIcon.png
 
@@ -176,6 +177,7 @@ PikoPixel_OBJC_FILES = \
     PPObjCUtilities.m \
     PPSRGBUtilities.m \
     PPTextAttributesDicts.m \
+    PPThumbnailUtilities.m \
     PPUserFolderPaths.m \
      \
     PPGNUstepGlue_BezierPathAliasing.m \
@@ -225,7 +227,7 @@ PikoPixel_OBJC_FILES = \
 
 PikoPixel_RESOURCE_FILES = \
     images/GNUstepAppIcon.png \
-    com.twilightedge.PikoPixel.appdata.xml \
+    PikoPixel.appdata.xml \
      \
     images/arrow_left_button.png \
     images/arrow_outline_left_button.png \
@@ -378,7 +380,6 @@ PikoPixel_LANGUAGES = \
 
 -include GNUmakefile.preamble
 
-include $(GNUSTEP_MAKEFILES)/aggregate.make
 include $(GNUSTEP_MAKEFILES)/application.make
 
 -include GNUmakefile.postamble

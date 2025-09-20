@@ -1,7 +1,7 @@
 /*
     PPLineTool.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -38,6 +38,13 @@
 
     bool _modifierKeyDown_NewSegment;
     bool _modifierKeyDown_DeleteSegment;
+
+#if PP_DEPLOYMENT_TARGET_ALLOWS_SYSTEM_INTERCEPTION_OF_COMMAND_KEY
+
+    bool _commandKeyIsPressed;
+    bool _disallowDeleteSegment;
+
+#endif
 }
 
 @end

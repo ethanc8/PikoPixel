@@ -1,7 +1,7 @@
 /*
     PPLayerControlsPopupPanelController.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -47,9 +47,10 @@
     PPLayerDisplayMode _canvasDisplayMode;
     PPLayerOperationTarget _layerOperationTarget;
 
-    NSImage *_popupMenuThumbnailBackgroundImage;
+    NSBitmapImageRep *_popupMenuThumbnailBackgroundBitmap;
     NSRect _popupMenuThumbnailDrawSourceRect;
     NSRect _popupMenuThumbnailDrawDestinationRect;
+    NSImageInterpolation _popupMenuThumbnailInterpolation;
 
     float _drawingLayerInitialOpacity;
 

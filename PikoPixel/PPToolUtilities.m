@@ -1,7 +1,7 @@
 /*
     PPToolUtilities.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -67,13 +67,13 @@ PPPixelMatchingMode PPToolUtils_PixelMatchingModeForModifierKeyFlags(int modifie
 
 PPMoveOperationType PPToolUtils_InteractiveMoveTypeForModifierKeyFlags(int modifierKeyFlags)
 {
-    if (modifierKeyFlags & kModifierKeyMask_MoveSelectionOutlineOnly)
-    {
-        return kPPMoveOperationType_SelectionOutlineOnly;
-    }
-    else if (modifierKeyFlags & kModifierKeyMask_MoveACopy)
+    if (modifierKeyFlags & kModifierKeyMask_MoveACopy)
     {
         return kPPMoveOperationType_LeaveCopyInPlace;
+    }
+    else if (modifierKeyFlags & kModifierKeyMask_MoveSelectionOutlineOnly)
+    {
+        return kPPMoveOperationType_SelectionOutlineOnly;
     }
     else
     {

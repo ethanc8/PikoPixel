@@ -1,7 +1,7 @@
 /*
     NSObject_PPUtilities_MethodSwizzling.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -23,9 +23,6 @@
 */
 
 #import "NSObject_PPUtilities.h"
-
-
-#if PP_SDK_SUPPORTS_OBJC_RUNTIME_API_VERSION_2
 
 #import <objc/runtime.h>
 
@@ -202,35 +199,3 @@ ERROR:
 }
 
 @end
-
-#else   // !PP_SDK_SUPPORTS_OBJC_RUNTIME_API_VERSION_2
-
-@implementation NSObject (PPUtilities_MethodSwizzling_OBJC_API_1)
-
-// PikoPixel's method swizzling implementation requires ObjC API 2 - unimplemented on ObjC API 1
-
-+ (bool) ppSwizzleClassMethodWithSelector: (SEL) selector1
-            forClassMethodWithSelector: (SEL) selector2
-{
-    NSLog(@"WARNING: Unable to swizzle %@ class methods: %@ & %@",
-            [self className],
-            (selector1) ? NSStringFromSelector(selector1) : @"<NULL>",
-            (selector2) ? NSStringFromSelector(selector2) : @"<NULL>");
-
-    return NO;
-}
-
-+ (bool) ppSwizzleInstanceMethodWithSelector: (SEL) selector1
-            forInstanceMethodWithSelector: (SEL) selector2
-{
-    NSLog(@"WARNING: Unable to swizzle %@ instance methods: %@ & %@",
-            [self className],
-            (selector1) ? NSStringFromSelector(selector1) : @"<NULL>",
-            (selector2) ? NSStringFromSelector(selector2) : @"<NULL>");
-
-    return NO;
-}
-
-@end
-
-#endif  // !PP_SDK_SUPPORTS_OBJC_RUNTIME_API_VERSION_2

@@ -1,7 +1,7 @@
 /*
     PPLayerControlsPopupPanelController.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -35,6 +35,9 @@
 #import "PPGeometry.h"
 #import "PPBackgroundPattern.h"
 #import "PPTextAttributesDicts.h"
+#import "NSBitmapImageRep_PPUtilities.h"
+#import "NSImage_PPUtilities.h"
+#import "PPThumbnailUtilities.h"
 
 
 #define kLayerControlsPopupPanelNibName     @"LayerControlsPopupPanel"
@@ -79,9 +82,9 @@
 - (void) setupDrawingLayerThumbnailImage;
 - (void) setupDrawingLayerThumbnailImageBackground;
 
-- (void) setupPopupMenuThumbnailDrawRects;
-- (void) setupPopupMenuThumbnailBackgroundImage;
-- (void) destroyPopupMenuThumbnailBackgroundImage;
+- (void) setupPopupMenuThumbnailDrawMembers;
+- (void) setupPopupMenuThumbnailBackgroundBitmap;
+- (void) destroyPopupMenuThumbnailBackgroundBitmap;
 
 - (NSImage *) popupMenuThumbnailImageForLayerImage: (NSImage *) layerImage;
 
@@ -114,7 +117,7 @@
 
     [self setupWithPPDocumentWindowController: nil];
 
-    [_popupMenuThumbnailBackgroundImage release];
+    [self destroyPopupMenuThumbnailBackgroundBitmap];
 
     [super dealloc];
 }
@@ -287,8 +290,8 @@
     [self setupDrawingLayerThumbnailImage];
     [self setupDrawingLayerThumbnailImageBackground];
 
-    [self setupPopupMenuThumbnailDrawRects];
-    [self setupPopupMenuThumbnailBackgroundImage];
+    [self setupPopupMenuThumbnailDrawMembers];
+    [self setupPopupMenuThumbnailBackgroundBitmap];
 
     [self updateCanvasDisplayMode];
     [self updateLayerOperationTarget];
@@ -454,7 +457,7 @@
 {
     [self setupDrawingLayerThumbnailImageBackground];
 
-    [self setupPopupMenuThumbnailBackgroundImage];
+    [self setupPopupMenuThumbnailBackgroundBitmap];
 
     _needToUpdateDrawingLayerPopupButtonMenu = YES;
 }
@@ -648,23 +651,28 @@
     [_drawingLayerThumbnailView setBackgroundPattern: [_ppDocument backgroundPattern]];
 }
 
-- (void) setupPopupMenuThumbnailDrawRects
+- (void) setupPopupMenuThumbnailDrawMembers
 {
     _popupMenuThumbnailDrawSourceRect.size = [_ppDocument canvasSize];
     _popupMenuThumbnailDrawDestinationRect =
         PPGeometry_ScaledBoundsForFrameOfSizeToFitFrameOfSize(
                                                         _popupMenuThumbnailDrawSourceRect.size,
                                                         kPopupMenuThumbnailSize);
+
+    _popupMenuThumbnailInterpolation =
+        PPThumbUtils_ImageInterpolationForSourceRectToDestinationRect(
+                                                        _popupMenuThumbnailDrawSourceRect,
+                                                        _popupMenuThumbnailDrawDestinationRect);
 }
 
-- (void) setupPopupMenuThumbnailBackgroundImage
+- (void) setupPopupMenuThumbnailBackgroundBitmap
 {
     PPBackgroundPattern *documentBackgroundPattern, *thumbnailBackgroundPattern;
     float patternScalingFactor;
     NSColor *thumbnailBackgroundPatternColor;
-    NSImage *backgroundImage;
+    NSBitmapImageRep *backgroundBitmap;
 
-    [self destroyPopupMenuThumbnailBackgroundImage];
+    [self destroyPopupMenuThumbnailBackgroundBitmap];
 
     if (!_ppDocument || NSIsEmptyRect(_popupMenuThumbnailDrawSourceRect))
     {
@@ -690,19 +698,19 @@
     if (!thumbnailBackgroundPatternColor)
         goto ERROR;
 
-    backgroundImage = [[[NSImage alloc] initWithSize: kPopupMenuThumbnailSize] autorelease];
+    backgroundBitmap = [NSBitmapImageRep ppImageBitmapOfSize: kPopupMenuThumbnailSize];
 
-    if (!backgroundImage)
+    if (!backgroundBitmap)
         goto ERROR;
 
-    [backgroundImage lockFocus];
+    [backgroundBitmap ppSetAsCurrentGraphicsContext];
 
     [thumbnailBackgroundPatternColor set];
     NSRectFill(_popupMenuThumbnailDrawDestinationRect);
 
-    [backgroundImage unlockFocus];
+    [backgroundBitmap ppRestoreGraphicsContext];
 
-    _popupMenuThumbnailBackgroundImage = [backgroundImage retain];
+    _popupMenuThumbnailBackgroundBitmap = [backgroundBitmap retain];
 
     return;
 
@@ -712,37 +720,37 @@ ERROR:
 
 - (NSImage *) popupMenuThumbnailImageForLayerImage: (NSImage *) layerImage
 {
-    NSImage *thumbnailImage;
+    NSBitmapImageRep *thumbnailBitmap;
 
     if (!layerImage)
         goto ERROR;
 
-    thumbnailImage = [[_popupMenuThumbnailBackgroundImage copy] autorelease];
+    thumbnailBitmap = [[_popupMenuThumbnailBackgroundBitmap copy] autorelease];
 
-    if (!thumbnailImage)
+    if (!thumbnailBitmap)
         goto ERROR;
 
-    [thumbnailImage lockFocus];
+    [thumbnailBitmap ppSetAsCurrentGraphicsContext];
 
-    [[NSGraphicsContext currentContext] setImageInterpolation: NSImageInterpolationLow];
+    [[NSGraphicsContext currentContext] setImageInterpolation: _popupMenuThumbnailInterpolation];
 
     [layerImage drawInRect: _popupMenuThumbnailDrawDestinationRect
                 fromRect: _popupMenuThumbnailDrawSourceRect
                 operation: NSCompositeSourceOver
                 fraction: 1.0f];
 
-    [thumbnailImage unlockFocus];
+    [thumbnailBitmap ppRestoreGraphicsContext];
 
-    return thumbnailImage;
+    return [NSImage ppImageWithBitmap: thumbnailBitmap];
 
 ERROR:
     return nil;
 }
 
-- (void) destroyPopupMenuThumbnailBackgroundImage
+- (void) destroyPopupMenuThumbnailBackgroundBitmap
 {
-    [_popupMenuThumbnailBackgroundImage release];
-    _popupMenuThumbnailBackgroundImage = nil;
+    [_popupMenuThumbnailBackgroundBitmap release];
+    _popupMenuThumbnailBackgroundBitmap = nil;
 }
 
 - (void) updateCanvasDisplayMode

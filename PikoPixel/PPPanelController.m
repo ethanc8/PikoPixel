@@ -1,7 +1,7 @@
 /*
     PPPanelController.m
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -30,6 +30,7 @@
 #import "NSObject_PPUtilities.h"
 #import "NSWindow_PPUtilities.h"
 #import "PPGeometry.h"
+#import "PPSRGBUtilities.h"
 
 
 #define kScreenBoundsPinningMargin_Left             10.0f
@@ -55,14 +56,12 @@ static NSRect ScreenBoundsForPinningDefaultWindowFrame(void);
 
 @end
 
-
 #if PP_SDK_REQUIRES_PROTOCOLS_FOR_DELEGATES_AND_DATASOURCES
 
 @interface PPPanelController (RequiredProtocols) <NSWindowDelegate>
 @end
 
-#endif  // PP_SDK_REQUIRES_PROTOCOLS_FOR_DELEGATES_AND_DATASOURCES
-
+#endif
 
 @implementation PPPanelController
 
@@ -276,7 +275,9 @@ ERROR:
     panel = (NSPanel *) [self window];
     [panel setDelegate: self];
     [panel setBecomesKeyOnlyIfNeeded: YES];
-    [panel ppDisableOSXLionAnimationBehavior];
+
+    [panel ppSetSRGBColorSpace];
+    [panel ppDisableWindowAnimation];
 
     if (_shouldStorePanelStateInUserDefaults)
     {

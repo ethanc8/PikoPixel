@@ -143,12 +143,14 @@
 	<key>CFBundleSignature</key>
 	<string>Piko</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0 BETA9e</string>
+	<string>1.0 BETA10</string>
 	<key>CFBundleVersion</key>
-	<string>0072</string>
+	<string>0075</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>PPApplication</string>
+	<key>NSRequiresAquaSystemAppearance</key>
+	<string>true</string>
 </dict>
 </plist>

@@ -1,7 +1,7 @@
 /*
     PPOptional.h
 
-    Copyright 2013-2018 Josh Freeman
+    Copyright 2013-2018,2020 Josh Freeman
     http://www.twilightedge.com
 
     This file is part of PikoPixel for Mac OS X and GNUstep.
@@ -32,7 +32,7 @@
 // __BUILD_WITH_ defines are derived from __ENABLE_ flags and build-environment requirements
 
 #define PP_OPTIONAL__BUILD_WITH_SCREENCASTING           \
-            (PP_OPTIONAL__ENABLE_SCREENCASTING && PP_SDK_SUPPORTS_OBJC_RUNTIME_API_VERSION_2)
+            (PP_OPTIONAL__ENABLE_SCREENCASTING)
 
 #define PP_OPTIONAL__BUILD_WITH_CANVAS_SPEED_CHECK      \
             (PP_OPTIONAL__ENABLE_CANVAS_SPEED_CHECK)
