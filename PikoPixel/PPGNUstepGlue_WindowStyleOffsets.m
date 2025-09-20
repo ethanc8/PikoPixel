@@ -22,12 +22,12 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-// - Workarounds for window style offsets issues on Compiz & KWin WMs (cropped window content),
-// Openbox & Window Maker WMs (drawing artifacts after maximizing or switching
-// resizeable/nonresizable), and Budgie, Gala, Muffin, & Mutter WMs (1. After resizing a panel
-// via a PPResizeControl, a transparent gap appears between the panel's content & its titlebar,
-// 2. Hiding & reshowing a panel can cause its position to shift vertically towards the top of
-// the screen)
+// - Workarounds for window style offsets issues on Compiz WM (cropped window content),
+// KWin, Marco, Openbox, Window Maker, & Xfwm WMs (drawing artifacts after maximizing or
+// switching resizeable/nonresizable), and Budgie, Gala, Muffin, & Mutter WMs (1. After
+// resizing a panel via a PPResizeControl, a transparent gap appears between the panel's
+// content & its titlebar, 2. Hiding & reshowing a panel can cause its position to shift
+// vertically towards the top of the screen)
 //
 // - Force GNUstep to ignore any cached style offset values stored in the root window, instead
 // check offsets manually (in case the window manager changed since the values were cached)
@@ -53,13 +53,6 @@
 
 #define kDefaultStyleOffsetValue_Compiz_Top                 28
 #define kDefaultStyleOffsetValue_Compiz_SidesAndBottom      0
-
-// KWin defines
-#define kUserDefaultsKey_FallbackWindowStyleOffsets_KWin    \
-                    @"GSGlue_FallbackWindowStyleOffsets_KWin"
-
-#define kDefaultStyleOffsetValue_KWin_Top                   29
-#define kDefaultStyleOffsetValue_KWin_SidesAndBottom        4
 
 
 typedef unsigned long int PPXWindow; // local definition of libX11's Window type
@@ -97,29 +90,28 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
 
 @implementation NSObject (PPGNUstepGlue_WindowStyleOffsets)
 
-// Compiz or KWin WMs
+// Compiz WM
 
-+ (void) ppGSGlue_WindowStyleOffsets_CompizKWin_InstallPatches
++ (void) ppGSGlue_WindowStyleOffsets_Compiz_InstallPatches
 {
     [NSClassFromString(@"XGServer")
         ppSwizzleInstanceMethodWithSelector: @selector(styleoffsets::::::)
-        forInstanceMethodWithSelector: @selector(ppGSPatch_CompizKWin_Styleoffsets::::::)];
+        forInstanceMethodWithSelector: @selector(ppGSPatch_Compiz_Styleoffsets::::::)];
 }
 
-+ (void) ppGSGlue_WindowStyleOffsets_CompizKWin_Install
++ (void) ppGSGlue_WindowStyleOffsets_Compiz_Install
 {
     [NSUserDefaults ppGSGlue_SetupFallbackStyleOffsetsFromDefaults];
 
-    [self ppGSGlue_WindowStyleOffsets_CompizKWin_InstallPatches];
+    [self ppGSGlue_WindowStyleOffsets_Compiz_InstallPatches];
 }
 
-// Openbox or Window Maker WMs
+// KWin, Marco, Openbox, Window Maker, or Xfwm WMs
 
-+ (void) ppGSGlue_WindowStyleOffsets_OpenboxWMaker_InstallPatches
++ (void) ppGSGlue_WindowStyleOffsets_KwinMrcoOpbxWmkrXfwm_InstallPatches
 {
-    [NSClassFromString(@"XGServer")
-        ppSwizzleInstanceMethodWithSelector: @selector(styleoffsets::::::)
-        forInstanceMethodWithSelector: @selector(ppGSPatch_OpenboxWMaker_Styleoffsets::::::)];
+    macroSwizzleInstanceMethod(NSClassFromString(@"XGServer"), styleoffsets::::::,
+                                ppGSPatch_KwinMrcoOpbxWmkrXfwm_Styleoffsets::::::);
 }
 
 // Budgie, Gala, Muffin, or Mutter WMs
@@ -162,15 +154,17 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
 
 + (void) ppGSGlue_WindowStyleOffsets_Install
 {
-    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(kPPGSWindowManagerTypeMask_Compiz
-                                                    | kPPGSWindowManagerTypeMask_KWin))
+    if (PPGSGlueUtils_WindowManagerMatchesTypeMask(kPPGSWindowManagerTypeMask_Compiz))
     {
-        [self ppGSGlue_WindowStyleOffsets_CompizKWin_Install];
+        [self ppGSGlue_WindowStyleOffsets_Compiz_Install];
     }
-    else if (PPGSGlueUtils_WindowManagerMatchesTypeMask(kPPGSWindowManagerTypeMask_Openbox
-                                                    | kPPGSWindowManagerTypeMask_WindowMaker))
+    else if (PPGSGlueUtils_WindowManagerMatchesTypeMask(kPPGSWindowManagerTypeMask_KWin
+                                                    | kPPGSWindowManagerTypeMask_Marco
+                                                    | kPPGSWindowManagerTypeMask_Openbox
+                                                    | kPPGSWindowManagerTypeMask_WindowMaker
+                                                    | kPPGSWindowManagerTypeMask_Xfwm))
     {
-        [self ppGSGlue_WindowStyleOffsets_OpenboxWMaker_InstallPatches];
+        [self ppGSGlue_WindowStyleOffsets_KwinMrcoOpbxWmkrXfwm_InstallPatches];
     }
     else if (PPGSGlueUtils_WindowManagerMatchesTypeMask(kPPGSWindowManagerTypeMask_Budgie
                                                     | kPPGSWindowManagerTypeMask_Gala
@@ -189,18 +183,18 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
                                             @selector(ppGSGlue_IgnoreRootWindowStyleOffsets));
 }
 
-// PATCH: -[XGServer styleoffsets::::::] (Compiz or KWin)
-// When running on Compiz or KWin window managers, the styleoffsets:::::: method can return
-// garbage values for some styles (and which style values return garbage may change each time
-// the app runs); Workaround patch checks whether the offsets returned by the original
-// implementation appear invalid (t <= 0) - if so, it replaces the returned values with valid
-// fallback values (using the first valid values found; saved in user defaults for future runs
-// where the app hasn't yet received valid values).
+// PATCH: -[XGServer styleoffsets::::::] (Compiz)
+// When running on Compiz WM, the styleoffsets:::::: method can return garbage values for some
+// styles (and which style values return garbage may change each time the app runs); Workaround
+// patch checks whether the offsets returned by the original implementation appear invalid
+// (t <= 0) - if so, it replaces the returned values with valid fallback values (using the
+// first valid values found; saved in user defaults for future runs where the app hasn't yet
+// received valid values).
 
-- (void) ppGSPatch_CompizKWin_Styleoffsets: (float *) l : (float *) r : (float *) t
+- (void) ppGSPatch_Compiz_Styleoffsets: (float *) l : (float *) r : (float *) t
             : (float *) b : (unsigned int) style : (PPXWindow) win
 {
-    [self ppGSPatch_CompizKWin_Styleoffsets: l : r : t : b : style : win];
+    [self ppGSPatch_Compiz_Styleoffsets: l : r : t : b : style : win];
 
     if (style & NSTitledWindowMask)
     {
@@ -236,19 +230,19 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
     }
 }
 
-// PATCH: -[XGServer styleoffsets::::::] (Openbox or Window Maker)
-// When running on Openbox or Window Maker window managers, maximizing a titled window or
-// switching a titled window between resizable & non-resizable causes drawing artifacts due to
-// incorrect style offsets - this is because Openbox's & WMaker's window decorations are
-// different sizes for different window states, and when the decoration sizes change on-the-fly,
-// they no longer line up with GNUstep's drawing/graphics state (which seems to use cached
-// offset values);
+// PATCH: -[XGServer styleoffsets::::::] (KWin, Marco, Openbox, Window Maker, or Xfwm)
+// When running on KWin/Marco/Openbox/WindowMaker/Xfwm window managers, maximizing a titled
+// window or switching a titled window between resizable & non-resizable causes drawing
+// artifacts due to incorrect style offsets - this is because the affected WMs' window
+// decorations are different sizes for different window states, and when the decoration sizes
+// change on-the-fly, they no longer line up with GNUstep's drawing/graphics state (which seems
+// to use cached offset values);
 // Patch sets the win parameter to zero (if the window style is titled) before calling the
 // original styleoffsets:::::: implementation - this forces it to return cached offset values
 // (which should match the window's initial state & GNUstep's) instead of querying the window
 // directly for its current offsets (which may no longer match GNUstep's state).
 
-- (void) ppGSPatch_OpenboxWMaker_Styleoffsets: (float *) l : (float *) r : (float *) t
+- (void) ppGSPatch_KwinMrcoOpbxWmkrXfwm_Styleoffsets: (float *) l : (float *) r : (float *) t
             : (float *) b : (unsigned int) style : (PPXWindow) win
 {
     if (style & NSTitledWindowMask)
@@ -256,7 +250,7 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
         win = 0;
     }
 
-    [self ppGSPatch_OpenboxWMaker_Styleoffsets: l : r : t : b : style : win];
+    [self ppGSPatch_KwinMrcoOpbxWmkrXfwm_Styleoffsets: l : r : t : b : style : win];
 }
 
 // PATCH: -[XGServer styleoffsets::::::] (Budgie, Gala, Muffin, or Mutter)
@@ -324,9 +318,8 @@ static bool gShouldCalculateXFrameVerticalOffset = NO;
 
 // PATCH: -[GSWindowDecorationView setFrame:]
 // When setting the view's frame under Budgie/Gala/Muffin/Mutter WMs (called when dragging a
-// PPResizeControl), temporarily store the view in the global, gDecorationViewForStyleOffsets,
-// so it can be used to find the current xwindow pointer in the
-// -[XGServer ppGSPatch_BgieGalaMufnMutr_Styleoffsets:...] patch above.
+// PPResizeControl), temporarily store the XWindow in the global, gActiveResizingXWindow,
+// so it can be used in the -[XGServer ppGSPatch_BgieGalaMufnMutr_Styleoffsets:...] patch above.
 
 - (void) ppGSPatch_SetFrame: (NSRect) frame
 {
@@ -382,6 +375,11 @@ ERROR:
     NSUserDefaults *userDefaults;
     NSArray *fallbackOffsets;
 
+
+// Currently only need fallback style offsets for one WM (Compiz); Leaving commented-out
+// functionality in case fallbacks are someday needed on multiple WMs again. (Global values
+// are already set up - initially defined with Compiz values).
+/*
     if (PPGSGlueUtils_WindowManagerMatchesTypeMask(kPPGSWindowManagerTypeMask_KWin))
     {
         gUserDefaultsKey_FallbackWindowStyleOffsets =
@@ -402,6 +400,7 @@ ERROR:
         gFallbackStyleOffset_Top = kDefaultStyleOffsetValue_Compiz_Top;
         gFallbackStyleOffset_Bottom = kDefaultStyleOffsetValue_Compiz_SidesAndBottom;
     }
+*/
 
     userDefaults = [NSUserDefaults standardUserDefaults];
 

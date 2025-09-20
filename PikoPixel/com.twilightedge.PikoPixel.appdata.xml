@@ -7,6 +7,7 @@
   <summary>Pixel-art image editor</summary>
   <description>
     <p>PikoPixel is a free, open-source application for drawing and editing pixel-art images and icons.</p>
+    <p>Features:</p>
     <ul>
       <li>Easy to use</li>
       <li>Unlimited undo</li>
@@ -23,6 +24,7 @@
   </categories>
   <launchable type="desktop-id">PikoPixel.desktop</launchable>
   <releases>
+    <release version="1.0 BETA9c" date="2018-05-03" />
     <release version="1.0 BETA9b" date="2018-04-14" />
   </releases>
   <screenshots>

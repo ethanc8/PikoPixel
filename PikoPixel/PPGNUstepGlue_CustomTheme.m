@@ -171,7 +171,7 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
                                 ppGSPatch_DrawWithFrame:inView:);
 
 
-    macroSwizzleInstanceMethod(NSScrollView, tile, ppGSPatch_Tile);
+    macroSwizzleInstanceMethod(NSScrollView, tile, ppGSPatch_CustomTheme_Tile);
 }
 
 + (void) ppGSGlue_CustomTheme_Install
@@ -741,12 +741,12 @@ static bool gIsDrawingTableView = NO, gIsDrawingCustomSliderFrame = NO;
 
 #define kMarginBetweenContentViewAndScroller    2
 
-- (void) ppGSPatch_Tile
+- (void) ppGSPatch_CustomTheme_Tile
 {
     NSView *contentView, *scrollerView;
     NSRect contentViewFrame, scrollerViewFrame;
 
-    [self ppGSPatch_Tile];
+    [self ppGSPatch_CustomTheme_Tile];
 
     contentView = [self contentView];
     contentViewFrame = [contentView frame];

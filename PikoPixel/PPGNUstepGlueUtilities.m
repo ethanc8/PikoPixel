@@ -45,6 +45,8 @@
                                                 || macroSystemHasProcessNamed(kwin_x11)     \
                                                 || macroSystemHasProcessNamed(kwin_wayland))
 
+#define macroCheckWindowManager_Marco           macroSystemHasProcessNamed(marco)
+
 // Muffin WM (Cinnamon desktop) is a shared library and doesn't have its own process;
 // Check instead for the Cinnamon DE.
 #define macroCheckWindowManager_Muffin          macroSystemHasProcessNamed(cinnamon)
@@ -109,6 +111,10 @@ bool PPGSGlueUtils_WindowManagerMatchesTypeMask(unsigned typeMatchMask)
         else if (macroCheckWindowManager_KWin)
         {
             windowManagerTypeMask = kPPGSWindowManagerTypeMask_KWin;
+        }
+        else if (macroCheckWindowManager_Marco)
+        {
+            windowManagerTypeMask = kPPGSWindowManagerTypeMask_Marco;
         }
         else if (macroCheckWindowManager_Muffin)
         {

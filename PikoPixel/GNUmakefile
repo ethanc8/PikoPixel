@@ -207,6 +207,7 @@ PikoPixel_OBJC_FILES = \
     PPGNUstepGlue_PopupPanelHidingOnWindowMove.m \
     PPGNUstepGlue_PreviewImageViewResizing.m \
     PPGNUstepGlue_ResizeControl.m \
+    PPGNUstepGlue_ScrollerAutohiding.m \
     PPGNUstepGlue_SegmentedCellTracking.m \
     PPGNUstepGlue_SliderDragging.m \
     PPGNUstepGlue_TIFFRepresentations.m \

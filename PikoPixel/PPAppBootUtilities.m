@@ -27,7 +27,7 @@
 #import "PPObjCUtilities.h"
 
 
-#define kMaxNumStoredSelectors      45
+#define kMaxNumStoredSelectors      50
 
 
 static SEL *gStoredSelectors = NULL;
